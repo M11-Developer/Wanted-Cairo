@@ -372,7 +372,7 @@ namespace Wesh
                 new Vector2(x - 200, -100), new Vector2(x + 200, -30), () =>
                 {
                     if (SaveSystem.Load().hasData) BeginGame(true);
-                    else Toast("مفيش سيف محفوظ");
+                    else Toast("مفيش سيڤ محفوظ");
                 });
             x = 190;
             B.Btn(p, Config.L("settings", Lang()), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -893,7 +893,7 @@ namespace Wesh
         {
             Game.I.PhotoMode = !Game.I.PhotoMode;
             _hud.gameObject.SetActive(!Game.I.PhotoMode);
-            Toast(Game.I.PhotoMode ? "وضع التصوير — اضغط K للخروج" : "");
+            Toast(Game.I.PhotoMode ? "وضع التصوير — اضغط P أو زر الكاميرا للخروج" : "");
             AudioDirector.I.PlaySfx("Audio/UI/shutter.wav");
         }
 
