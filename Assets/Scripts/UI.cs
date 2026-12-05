@@ -21,6 +21,13 @@ namespace Wesh
 
         public static string S(string t) => ArabicShaper.NeedsShaping(t) ? ArabicShaper.Shape(t) : t;
 
+        public static string[] SA(string[] a)
+        {
+            var r = new string[a.Length];
+            for (int i = 0; i < a.Length; i++) r[i] = S(a[i]);
+            return r;
+        }
+
         public static RectTransform Panel(Transform parent, string name, Color c, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -137,6 +144,14 @@ namespace Wesh
             AudioDirector.I.MusicPlay("Audio/Radio/menu_theme.wav");
         }
 
+        void Start()
+        {
+            // first screen the player sees
+            ShowScreen("title");
+        }
+
+        public bool Started => _started;
+
         // ------------------------------------------------------------ skeleton
         void BuildCanvas()
         {
@@ -163,6 +178,12 @@ namespace Wesh
 
         public void ShowScreen(string name)
         {
+            if (name == "title" || name == "loading")
+            {
+                if (_briefTxt != null) _briefTxt.transform.parent.gameObject.SetActive(false);
+                if (_dlgTxt != null) _dlgTxt.transform.parent.gameObject.SetActive(false);
+                if (_choicePanel != null) _choicePanel.SetActive(false);
+            }
             foreach (var kv in _panels) kv.Value.gameObject.SetActive(kv.Key == name);
             ScreenOpen = name;
             if (name == "hud")
@@ -814,7 +835,7 @@ namespace Wesh
         {
             var lang = Lang();
             var lines = m.Brief(lang);
-            _briefTxt.text = "▸ " + B.S(m.Title(lang)) + "\n" + string.Join("\n", lines);
+            _briefTxt.text = "▸ " + B.S(m.Title(lang)) + "\n" + string.Join("\n", B.SA(lines));
             _briefTxt.transform.parent.gameObject.SetActive(true);
             _briefT = 6f;
         }
@@ -887,7 +908,7 @@ namespace Wesh
                             : hp > 0.25f ? new Color(0.95f, 0.75f, 0.2f) : new Color(0.9f, 0.25f, 0.2f);
             _healthTxt.text = Mathf.CeilToInt(p.Health) + " / " + (int)Config.PlayerStartHealth;
             var d = Config.ById(Game.I.District);
-            _district.text = Lang() == Config.Lang.AR ? d.nameAr : d.nameEn;
+                _district.text = Lang() == Config.Lang.AR ? B.S(d.nameAr) : d.nameEn;
 
             // clock from World time
             var w = World.I;

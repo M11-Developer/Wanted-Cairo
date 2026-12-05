@@ -44,6 +44,8 @@ namespace Wesh
 
         IEnumerator BeginWhenReady()
         {
+            // wait until the player actually starts from the title screen
+            while (UIManager.I == null || !UIManager.I.Started) yield return null;
             yield return new WaitForSeconds(1.5f);
             TryStartNext();
         }

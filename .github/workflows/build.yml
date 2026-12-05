@@ -89,7 +89,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Dist already up to date"
           else
-            git commit -m "chore: publish v0.9.0 build artifacts"
+            git commit -m "chore: publish v0.9.1 build artifacts"
             git pull --rebase origin arena/97419263-game-name || true
             git push origin HEAD:arena/97419263-game-name
           fi
@@ -98,11 +98,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.9.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v0.9.0 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip --clobber --repo "${{ github.repository }}"
+          if gh release view v0.9.1 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v0.9.1 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip --clobber --repo "${{ github.repository }}"
           else
-            gh release create v0.9.0 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip \
+            gh release create v0.9.1 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip \
               --repo "${{ github.repository }}" \
-              --title "مطلوب في القاهرة v0.9.0 — WANTED: CAIRO" \
+              --title "مطلوب في القاهرة v0.9.1 — WANTED: CAIRO" \
               --notes "أول بناء سحابي كامل للعبة: APK لأندرويد + نسخة WebGL. Built with Unity 6000.0.23f1 via GameCI. Android: Redmi Note 9S tiers, min SDK 24. WebGL: needs a modern browser."
           fi
