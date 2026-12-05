@@ -35,6 +35,7 @@ namespace Wesh
         void Awake()
         {
             I = this;
+            Debug.Log("[BOOT] World.Awake enter");
             _root = new GameObject("City").transform;
             TimeOfDay = SaveSystem.Load().timeOfDay;
             BuildGround();
@@ -47,7 +48,9 @@ namespace Wesh
             SpawnNPCs();
             SpawnParked();
             SetupSun();
+            Debug.Log("[BOOT] World city built, setting ambience");
             AudioDirector.I.SetAmbience(Config.ById(Game.I.District).ambience);
+            Debug.Log("[BOOT] World.Awake done");
         }
 
         // ------------------------------------------------------------- construction

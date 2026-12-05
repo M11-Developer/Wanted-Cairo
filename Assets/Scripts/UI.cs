@@ -138,10 +138,12 @@ namespace Wesh
         void Awake()
         {
             I = this;
+            Debug.Log("[BOOT] UI.Awake enter");
             BuildCanvas();
             BuildHud();
             BuildScreens();
             AudioDirector.I.MusicPlay("Audio/Radio/menu_theme.wav");
+            Debug.Log("[BOOT] UI.Awake done");
         }
 
         void Start()
