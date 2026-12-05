@@ -43,6 +43,7 @@ namespace Wesh
             if (_tex.TryGetValue(path, out var t)) return t;
             t = Resources.Load<Texture2D>(path);
             if (t == null) Debug.LogError("Missing texture: " + path);
+            else if (t.anisoLevel < 4) t.anisoLevel = 4;   // crisp ground/road at grazing angles (AA pass)
             _tex[path] = t;
             return t;
         }
