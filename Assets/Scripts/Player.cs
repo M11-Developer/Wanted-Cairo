@@ -80,7 +80,10 @@ namespace Wesh
         float _camYaw = 180f, _camPitch = 12f;
         float _attackCd;
         float _stepCd;
+        float _punchLock;
+        float _shake;
         Transform _cam;
+        Camera _camCam;
         Animation _anim;
         bool _dead;
 
@@ -88,7 +91,7 @@ namespace Wesh
         {
             if (State == s) return;
             State = s;
-            if (_anim != null && _anim[s] != null) _anim.Play(s);
+            if (_anim != null && _anim[s] != null) _anim.CrossFade(s, 0.15f);
         }
 
         void Awake()
@@ -102,7 +105,9 @@ namespace Wesh
             _anim.playAutomatically = false;
             var camGo = new GameObject("FollowCam");
             _cam = camGo.transform;
-            _cam.gameObject.AddComponent<Camera>().tag = "MainCamera";
+            _camCam = _cam.gameObject.AddComponent<Camera>();
+            _camCam.tag = "MainCamera";
+            _camCam.fieldOfView = 68f;
             _cam.gameObject.AddComponent<AudioListener>();
             SetState("idle");
         }
@@ -140,7 +145,7 @@ namespace Wesh
             if (_cc.isGrounded)
             {
                 if (_vel.y < 0) _vel.y = -2f;
-                if (inp.JumpPressed) _vel.y = 7f;
+                if (inp.JumpPressed) { _vel.y = 7f; SetState("jump"); }
             }
             _vel.y -= 18f * Time.deltaTime;
             _vel.x = Mathf.MoveTowards(_vel.x, 0f, 12f * Time.deltaTime);
@@ -148,7 +153,16 @@ namespace Wesh
             var motion = dir.normalized * speed + Vector3.up * _vel.y;
             _cc.Move(motion * Time.deltaTime);
 
-            if (moving)
+            if (_punchLock > 0f)
+            {
+                _punchLock -= Time.deltaTime;
+                SetState("talk"); // hold the strike pose through the whole swing
+            }
+            else if (!_cc.isGrounded)
+            {
+                SetState("jump");
+            }
+            else if (moving)
             {
                 var targetRot = Quaternion.LookRotation(dir.normalized, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 10f);
@@ -188,6 +202,8 @@ namespace Wesh
         void TryPunch()
         {
             _attackCd = 0.55f;
+            _punchLock = 0.45f;
+            _shake = 0.16f;
             SetState("talk"); // punch windup pose (no dedicated attack clip)
             StartCoroutine(PunchRoutine());
             AudioDirector.I.PlaySfx("Audio/Player/punch_whoosh.wav", 0.7f);
@@ -221,7 +237,7 @@ namespace Wesh
             InVehicle = true; CurrentVehicle = v;
             v.Occupied = true; v.Driver = this;
             _cc.enabled = false;
-            SetState("idle");
+            SetState("sit"); // driving pose while behind the wheel
             AudioDirector.I.PlaySfx("Audio/Vehicles/door_open.wav");
             Missions.I.OnPlayerEnteredVehicle(v);
         }
@@ -234,6 +250,7 @@ namespace Wesh
             v.Occupied = false; v.Driver = null;
             transform.position = v.transform.position + v.transform.right * 2.2f + Vector3.up * 0.5f;
             _cc.enabled = true;
+            SetState("idle");
             AudioDirector.I.PlaySfx("Audio/Vehicles/door_close.wav");
         }
 
@@ -256,8 +273,18 @@ namespace Wesh
             // simple ground clamp
             if (desired.y < 0.6f) desired.y = 0.6f;
             _cam.position = Vector3.Lerp(_cam.position, desired, Time.deltaTime * 6f);
+            if (_shake > 0f)
+            {
+                _shake -= Time.deltaTime * 1.5f;
+                _cam.position += (Vector3)(Random.insideUnitCircle * Mathf.Clamp01(_shake) * 0.13f);
+            }
             _cam.rotation = Quaternion.Slerp(_cam.rotation,
                 Quaternion.LookRotation((target + Vector3.up * (v != null ? 1.2f : 1.4f)) - _cam.position), Time.deltaTime * 8f);
+            if (_camCam != null)
+            {
+                float want = (InVehicle || State == "run") ? 75f : 68f;
+                _camCam.fieldOfView = Mathf.Lerp(_camCam.fieldOfView, want, Time.deltaTime * 5f);
+            }
         }
 
         public void LateUpdate()
