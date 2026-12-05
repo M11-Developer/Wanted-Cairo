@@ -1,0 +1,54 @@
+# WANTED: CAIRO — cloud build (GitHub Actions + GameCI): Android APK + WebGL.
+# Gated on the commit message containing "[build]" so it never runs by accident.
+# Requires repository secret UNITY_LICENSE (one-time, see Docs/CLOUD.md).
+name: Build Game (Cloud)
+
+on:
+  push:
+    branches: [ arena/97419263-game-name ]
+
+jobs:
+  build:
+    name: Build ${{ matrix.targetPlatform }}
+    if: contains(github.event.head_commit.message, '[build]')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1          # serialize: Unity Personal licence, one seat
+      matrix:
+        targetPlatform: [ Android, WebGL ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ matrix.targetPlatform }}-
+            Library-
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.targetPlatform }}
+          unityVersion: auto
+          buildName: wanted_cairo
+          androidExportType: androidPackage
+          androidVersionCode: '1'
+
+      - name: Show outputs
+        run: find build -maxdepth 3 -type f 2>/dev/null | head -60 || echo "no build dir"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wanted-cairo-${{ matrix.targetPlatform }}
+          path: build/${{ matrix.targetPlatform }}
+          if-no-files-found: error
