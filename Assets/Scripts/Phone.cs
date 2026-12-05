@@ -47,7 +47,7 @@ namespace Wesh
 
         static void ClearScreen()
         {
-            foreach (Transform c in _screen) Destroy(c.gameObject);
+            foreach (Transform c in _screen) UnityEngine.Object.Destroy(c.gameObject);
         }
 
         static void App(string name, string emoji, Color col, System.Action open)

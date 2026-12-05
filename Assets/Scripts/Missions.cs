@@ -294,7 +294,8 @@ namespace Wesh
             if (_points.Count == 0)
             {
                 // create checkpoint ring sequence around district
-                var c = Config.ById(m.district).center;
+                var cd = Config.ById(m.district).center;
+                var c = new Vector3(cd.x, 0, cd.y);
                 for (int i = 0; i < m.count; i++)
                 {
                     float a = i * Mathf.PI * 2 / m.count;
@@ -419,9 +420,9 @@ namespace Wesh
             switch (kind)
             {
                 case "taxi":
-                    _jobFrom = d.center + new Vector3(Random.Range(-25, 25), 0, Random.Range(-25, 25));
-                    _jobTo = Config.Districts[Random.Range(0, Config.Districts.Length)].center +
-                             new Vector3(Random.Range(-20, 20), 0, Random.Range(-20, 20));
+                    _jobFrom = new Vector3(d.center.x + Random.Range(-25, 25), 0, d.center.y + Random.Range(-25, 25));
+                    var dstT = Config.Districts[Random.Range(0, Config.Districts.Length)].center;
+                    _jobTo = new Vector3(dstT.x + Random.Range(-20, 20), 0, dstT.y + Random.Range(-20, 20));
                     SpawnMarker(_jobFrom, 5f);
                     PlayVoiceLine("contact_nadia");
                     UIManager.I.ShowBrief(new Mission
@@ -433,8 +434,9 @@ namespace Wesh
                     });
                     break;
                 case "deliver":
-                    _jobFrom = d.center + new Vector3(Random.Range(-20, 20), 0, Random.Range(-20, 20));
-                    _jobTo = Config.ById("zamalek").center + new Vector3(Random.Range(-15, 15), 0, Random.Range(-15, 15));
+                    _jobFrom = new Vector3(d.center.x + Random.Range(-20, 20), 0, d.center.y + Random.Range(-20, 20));
+                    var zc = Config.ById("zamalek").center;
+                    _jobTo = new Vector3(zc.x + Random.Range(-15, 15), 0, zc.y + Random.Range(-15, 15));
                     SpawnMarker(_jobFrom, 5f);
                     PlayVoiceLine("job_deliver");
                     UIManager.I.ShowBrief(new Mission
@@ -447,7 +449,7 @@ namespace Wesh
                     break;
                 case "race":
                     SideTimer = 60f;
-                    var c = d.center;
+                    var c = new Vector3(d.center.x, 0, d.center.y);
                     for (int i = 0; i < 6; i++)
                     {
                         float a = i * Mathf.PI * 2 / 6;

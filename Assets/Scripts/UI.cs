@@ -179,7 +179,7 @@ namespace Wesh
             }
             else
             {
-                _hud.SetActive(false);
+                _hud.gameObject.SetActive(false);
                 AudioDirector.I.PlaySfx("Audio/UI/click.wav", 0.8f);
             }
         }
@@ -187,7 +187,7 @@ namespace Wesh
         public void ShowHud()
         {
             foreach (var kv in _panels) kv.Value.gameObject.SetActive(false);
-            _hud.SetActive(true);
+            _hud.gameObject.SetActive(true);
             ScreenOpen = "hud";
         }
 
@@ -871,7 +871,7 @@ namespace Wesh
         void TogglePhoto()
         {
             Game.I.PhotoMode = !Game.I.PhotoMode;
-            _hud.SetActive(!Game.I.PhotoMode);
+            _hud.gameObject.SetActive(!Game.I.PhotoMode);
             Toast(Game.I.PhotoMode ? "وضع التصوير — اضغط K للخروج" : "");
             AudioDirector.I.PlaySfx("Audio/UI/shutter.wav");
         }

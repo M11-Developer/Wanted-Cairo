@@ -95,8 +95,8 @@ namespace Wesh
                     // ring layout facing the centre
                     float ang = (bi / 6f) * Mathf.PI * 2f + 0.4f;
                     float r = d.half * 0.8f;
-                    b.position = d.center + new Vector3(Mathf.Cos(ang) * r, 0, Mathf.Sin(ang) * r);
-                    var toC = d.center - (Vector2)(Vector3)b.position;
+                    b.position = new Vector3(d.center.x + Mathf.Cos(ang) * r, 0, d.center.y + Mathf.Sin(ang) * r);
+                    var toC = d.center - new Vector2(b.position.x, b.position.z);
                     b.rotation = Quaternion.LookRotation(new Vector3(-toC.x, 0, -toC.y), Vector3.up);
                     ApplyMats(b.gameObject, mats);
                     bi++;
@@ -301,8 +301,8 @@ namespace Wesh
                 int count = d.id == "hussen" || d.id == "downtown" ? 5 : 3;
                 for (int i = 0; i < count; i++)
                 {
-                    var p = d.center + new Vector3(Random.Range(-d.half * .7f, d.half * .7f), 0,
-                                                   Random.Range(-d.half * .7f, d.half * .7f));
+                    var p = new Vector3(d.center.x + Random.Range(-d.half * .7f, d.half * .7f), 0,
+                                        d.center.y + Random.Range(-d.half * .7f, d.half * .7f));
                     SpawnNPC(p);
                 }
             }
