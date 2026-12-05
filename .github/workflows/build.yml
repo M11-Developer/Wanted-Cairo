@@ -71,23 +71,23 @@ jobs:
 
       - name: Assemble deliverables
         run: |
-          mkdir -p Builds
+          mkdir -p Dist
           APK=$(find artifacts -name '*.apk' | head -1)
           test -n "$APK" || { echo "APK not found in artifacts"; exit 1; }
-          cp "$APK" Builds/wanted_cairo.apk
+          cp "$APK" Dist/wanted_cairo.apk
           INDEX=$(find artifacts -name 'index.html' | head -1)
           test -n "$INDEX" || { echo "WebGL index.html not found"; exit 1; }
-          (cd "$(dirname "$INDEX")" && zip -qr "$GITHUB_WORKSPACE/Builds/wanted_cairo-webgl.zip" .)
-          ls -la Builds/
+          (cd "$(dirname "$INDEX")" && zip -qr "$GITHUB_WORKSPACE/Dist/wanted_cairo-webgl.zip" .)
+          ls -la Dist/
 
       - name: Commit deliverables to repository
         continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Builds/
+          git add Dist/
           if git diff --cached --quiet; then
-            echo "Builds already up to date"
+            echo "Dist already up to date"
           else
             git commit -m "chore: publish v0.9.0 build artifacts"
             git pull --rebase origin arena/97419263-game-name || true
@@ -99,9 +99,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view v0.9.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v0.9.0 Builds/wanted_cairo.apk Builds/wanted_cairo-webgl.zip --clobber --repo "${{ github.repository }}"
+            gh release upload v0.9.0 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip --clobber --repo "${{ github.repository }}"
           else
-            gh release create v0.9.0 Builds/wanted_cairo.apk Builds/wanted_cairo-webgl.zip \
+            gh release create v0.9.0 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip \
               --repo "${{ github.repository }}" \
               --title "مطلوب في القاهرة v0.9.0 — WANTED: CAIRO" \
               --notes "أول بناء سحابي كامل للعبة: APK لأندرويد + نسخة WebGL. Built with Unity 6000.0.23f1 via GameCI. Android: Redmi Note 9S tiers, min SDK 24. WebGL: needs a modern browser."

@@ -41,6 +41,7 @@ __pycache__/
 [Aa]rtifacts/
 [Bb]uild[Oo]utput/
 *.apk
+!Dist/*.apk
 *.aab
 
 # Heavy intermediate exports (final runtime assets live in Assets/)
