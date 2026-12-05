@@ -324,9 +324,10 @@ namespace Wesh
                 Sun.intensity = Mathf.Lerp(0.06f, 1.25f, day);
                 Sun.color = Color.Lerp(new Color(0.45f, 0.5f, 0.7f), new Color(1f, 0.95f, 0.86f), day);
                 RenderSettings.ambientLight = Color.Lerp(new Color(0.16f, 0.18f, 0.28f), new Color(0.55f, 0.55f, 0.55f), day);
-                RenderSettings.fog = day < 0.25f;
-                RenderSettings.fogColor = new Color(0.1f, 0.11f, 0.18f);
-                RenderSettings.fogDensity = 0.004f;
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = Color.Lerp(new Color(0.1f, 0.11f, 0.18f), new Color(0.78f, 0.72f, 0.62f), day);
+                RenderSettings.fogDensity = Mathf.Lerp(0.0065f, 0.0016f, day);
             }
             // pad fast travel
             if (InputHub.I.InteractPressed && !Player.I.InVehicle)

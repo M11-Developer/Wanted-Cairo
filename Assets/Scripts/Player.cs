@@ -109,6 +109,7 @@ namespace Wesh
             _camCam.tag = "MainCamera";
             _camCam.fieldOfView = 68f;
             _cam.gameObject.AddComponent<AudioListener>();
+            PostFx.Apply(_camCam);
             SetState("idle");
         }
 
