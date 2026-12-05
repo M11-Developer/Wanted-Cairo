@@ -163,13 +163,32 @@ namespace Wesh
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.referenceResolution = new Vector2(1600, 900);
             sc.matchWidthOrHeight = 0.5f;
-            if (FindObjectOfType<EventSystem>() == null)
+            // EventSystem: guarantee exactly one ENABLED input module on device.
+            // InputSystemUIInputModule lives in Unity.InputSystem.ForUI since 1.11
+            // (older builds looked it up in Unity.InputSystem and silently kept a
+            // module that never received default actions -> dead touch input).
+            var es = FindObjectOfType<EventSystem>();
+            if (es == null) es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+            foreach (var m in es.GetComponents<BaseInputModule>()) m.enabled = false;
+            var t = System.Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem.ForUI")
+                 ?? System.Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
+            BaseInputModule inputModule = null;
+            if (t != null)
             {
-                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-                // input system active: StandaloneInputModule may warn; use InputSystemUIInputModule if present
-                var t = System.Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
-                if (t != null) { Destroy(es.GetComponent<StandaloneInputModule>()); es.AddComponent(t); }
+                inputModule = es.GetComponent(t) as BaseInputModule ?? es.gameObject.AddComponent(t) as BaseInputModule;
+                // older module versions need an explicit default-actions hookup
+                var assign = t.GetMethod("AssignDefaultActions", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                if (assign != null)
+                {
+                    var assetProp = t.GetProperty("actionsAsset");
+                    if (assetProp != null && assetProp.GetValue(inputModule) == null)
+                        assign.Invoke(inputModule, null);
+                }
             }
+            if (inputModule == null || !inputModule.enabled)
+                inputModule = es.GetComponent<StandaloneInputModule>() ?? es.gameObject.AddComponent<StandaloneInputModule>();
+            inputModule.enabled = true;
+            _inputModuleName = inputModule.GetType().Name;
             _screens = B.Panel(cgo.transform, "Screens", Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _hud = B.Panel(cgo.transform, "Hud", Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _overlays = B.Panel(cgo.transform, "Overlays", Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -361,6 +380,7 @@ namespace Wesh
                 // dark scrim for readability
                 var scrim = B.Panel(p, "Scrim", new Color(0.02f, 0.03f, 0.05f, 0.55f),
                     Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                scrim.GetComponent<Image>().raycastTarget = false;
                 scrim.SetAsFirstSibling();
                 scrim.gameObject.transform.SetSiblingIndex(1);
             }
@@ -390,12 +410,17 @@ namespace Wesh
                     Application.Quit();
 #endif
                 });
-            B.Label(p, "M-Eleven © 2026", 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.6f),
+            B.Label(p, "M-Eleven © 2026  ·  v0.9.2", 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.6f),
                 Vector2.zero, Vector2.one, new Vector2(0, 40), new Vector2(0, 10));
+            // live input diagnosis (visible in the next screenshot)
+            B.Label(p, "input: " + (_inputModuleName ?? "?"), 16, TextAnchor.LowerCenter, new Color(0.5f, 1f, 0.6f, 0.75f),
+                Vector2.zero, Vector2.one, new Vector2(-400, 12), new Vector2(400, 36));
         }
+        string _inputModuleName;
 
         void NewGame()
         {
+            Toast("جاري التحميل…");
             SaveSystem.ResetCache();
             var d = new SaveData { qualityTier = SaveSystem.Load().qualityTier, lang = SaveSystem.Load().lang };
             SaveSystem.Save(d);

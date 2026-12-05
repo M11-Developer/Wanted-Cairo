@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 1          # serialize: Unity Personal licence, one seat
       matrix:
-        targetPlatform: [ Android, WebGL ]
+        targetPlatform: [ Android, WebGL ]  # WebGL = internal QA screenshots only, not a deliverable
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -77,9 +77,6 @@ jobs:
           APK=$(find artifacts -name '*.apk' | head -1)
           test -n "$APK" || { echo "APK not found in artifacts"; exit 1; }
           cp "$APK" Dist/wanted_cairo.apk
-          INDEX=$(find artifacts -name 'index.html' | head -1)
-          test -n "$INDEX" || { echo "WebGL index.html not found"; exit 1; }
-          (cd "$(dirname "$INDEX")" && zip -qr "$GITHUB_WORKSPACE/Dist/wanted_cairo-webgl.zip" .)
           ls -la Dist/
 
       - name: Commit deliverables to repository
@@ -91,7 +88,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Dist already up to date"
           else
-            git commit -m "chore: publish v0.9.1 build artifacts"
+            git commit -m "chore: publish v0.9.2 build artifacts"
             git pull --rebase origin arena/97419263-game-name || true
             git push origin HEAD:arena/97419263-game-name
           fi
@@ -100,50 +97,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.9.1 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v0.9.1 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip --clobber --repo "${{ github.repository }}"
+          if gh release view v0.9.2 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v0.9.2 Dist/wanted_cairo.apk --clobber --repo "${{ github.repository }}"
           else
-            gh release create v0.9.1 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip \
+            gh release create v0.9.2 Dist/wanted_cairo.apk \
               --repo "${{ github.repository }}" \
-              --title "مطلوب في القاهرة v0.9.1 — WANTED: CAIRO" \
-              --notes "أول بناء سحابي كامل للعبة: APK لأندرويد + نسخة WebGL. Built with Unity 6000.0.23f1 via GameCI. Android: Redmi Note 9S tiers, min SDK 24. WebGL: needs a modern browser."
+              --title "مطلوب في القاهرة v0.9.2 — WANTED: CAIRO" \
+              --notes "لعبة أكشن مفتوحة ثلاثية الأبعاد لأندرويد — APK فقط. Unity 6000.0.23f1 + GameCI. متوافقة مع Redmi Note 9S، الحد الأدنى Android 7 (SDK 24)."
           fi
-
-  pages:
-    name: Deploy WebGL to GitHub Pages
-    needs: publish
-    if: contains(github.event.head_commit.message, '[build]')
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Enable Pages (workflow source)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api -X POST "/repos/${{ github.repository }}/pages" -f build_type=workflow >/dev/null 2>&1 \
-            || gh api -X PUT "/repos/${{ github.repository }}/pages" -f build_type=workflow >/dev/null 2>&1 \
-            || true
-          gh api "/repos/${{ github.repository }}/pages" --jq '{status, build_type}' || true
-
-      - name: Download WebGL artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: wanted-cairo-WebGL
-          path: webgl
-
-      - name: Verify WebGL output
-        run: test -f webgl/index.html || { echo "index.html missing in WebGL artifact"; exit 1; }
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: webgl
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
