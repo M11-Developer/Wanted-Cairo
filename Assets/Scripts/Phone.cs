@@ -27,7 +27,7 @@ namespace Wesh
             // status bar
             var status = B.Panel(_phone, "Status", new Color(0.1f, 0.12f, 0.16f),
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -44), new Vector2(0, 0));
-            B.Label(status, "طلوب فون · 4G · 87%", 20, TextAnchor.MiddleRight, new Color(0.7f, 0.9f, 0.7f),
+            B.Label(status, "طلوب فون · رصيد 87", 20, TextAnchor.MiddleRight, new Color(0.7f, 0.9f, 0.7f),
                 Vector2.zero, Vector2.one, new Vector2(14, 0), new Vector2(-14, 0));
 
             _title = B.Label(_phone, "التطبيقات", 30, TextAnchor.MiddleCenter, new Color(1f, 0.83f, 0.32f),

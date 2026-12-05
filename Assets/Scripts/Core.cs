@@ -308,11 +308,23 @@ namespace Wesh
                 }
                 else
                 {
-                    res.Append(outCh[j]);
+                    res.Append(Mirror(outCh[j]));
                     j--;
                 }
             }
             return res.ToString();
+        }
+
+        // bidi mirroring for pairs that swap sides when the run is reversed
+        static char Mirror(char c)
+        {
+            if (c == '(') return ')';
+            if (c == ')') return '(';
+            if (c == '«') return '»';
+            if (c == '»') return '«';
+            if (c == '[') return ']';
+            if (c == ']') return '[';
+            return c;
         }
 
         static bool IsLatinish(char c) =>

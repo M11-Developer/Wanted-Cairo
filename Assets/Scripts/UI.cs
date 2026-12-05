@@ -372,7 +372,7 @@ namespace Wesh
                 new Vector2(x - 200, -100), new Vector2(x + 200, -30), () =>
                 {
                     if (SaveSystem.Load().hasData) BeginGame(true);
-                    else Toast("مفيش سيڤ محفوظ");
+                    else Toast("مفيش لعبة محفوظة");
                 });
             x = 190;
             B.Btn(p, Config.L("settings", Lang()), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -619,12 +619,12 @@ namespace Wesh
                 new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-400, -170), new Vector2(400, -80));
             string[] ar =
             {
-                "WASD / العصا — حركة",
+                "الحركة: WASD أو العصا",
                 "الفأرة — الكاميرا",
-                "Space — قفز   ·   Shift — جري",
-                "F — لكم   ·   E — تفاعل/ركوب",
-                "Tab — التليفون   ·   M — الخريطة",
-                "Esc — إيقاف   ·   P — وضع التصوير",
+                "قفز — Space   ·   جري — Shift",
+                "لكم — F   ·   تفاعل/ركوب — E",
+                "التليفون — Tab   ·   الخريطة — M",
+                "إيقاف — Esc   ·   وضع التصوير — P",
                 "على الموبايل: أزرار الشاشة",
             };
             string[] en =
