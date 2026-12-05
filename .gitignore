@@ -1,0 +1,55 @@
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+.gradle/
+sysinfo.txt
+*.stackdump
+crashlytics-build.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python tooling
+__pycache__/
+*.pyc
+
+# Build output
+[Aa]rtifacts/
+[Bb]uild[Oo]utput/
+*.apk
+!Dist/*.apk
+*.aab
+
+# Heavy intermediate exports (final runtime assets live in Assets/)
+tools/out_intermediate/
+
+# TTS toolchain bulk (regenerable: npm pack espeak-ng; raw WAVs from lines.mjs)
+tools/tts/package/
+tools/tts/raw/
+tools/tts/*.wav
+tools/tts/*.tgz
+*.tgz

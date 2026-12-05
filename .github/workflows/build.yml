@@ -1,0 +1,108 @@
+# WANTED: CAIRO — cloud build (GitHub Actions + GameCI): Android APK + WebGL.
+# Gated on the commit message containing "[build]" so it never runs by accident.
+# Requires repository secret UNITY_LICENSE (one-time, see Docs/CLOUD.md).
+name: Build Game (Cloud)
+
+on:
+  push:
+    branches: [ arena/97419263-game-name ]
+
+jobs:
+  build:
+    name: Build ${{ matrix.targetPlatform }}
+    if: contains(github.event.head_commit.message, '[build]')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1          # serialize: Unity Personal licence, one seat
+      matrix:
+        targetPlatform: [ Android, WebGL ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ matrix.targetPlatform }}-
+            Library-
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.targetPlatform }}
+          unityVersion: auto
+          buildName: wanted_cairo
+          androidExportType: androidPackage
+          androidVersionCode: '1'
+
+      - name: Show outputs
+        run: find build -maxdepth 3 -type f 2>/dev/null | head -60 || echo "no build dir"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wanted-cairo-${{ matrix.targetPlatform }}
+          path: build/${{ matrix.targetPlatform }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    if: contains(github.event.head_commit.message, '[build]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Assemble deliverables
+        run: |
+          mkdir -p Dist
+          APK=$(find artifacts -name '*.apk' | head -1)
+          test -n "$APK" || { echo "APK not found in artifacts"; exit 1; }
+          cp "$APK" Dist/wanted_cairo.apk
+          INDEX=$(find artifacts -name 'index.html' | head -1)
+          test -n "$INDEX" || { echo "WebGL index.html not found"; exit 1; }
+          (cd "$(dirname "$INDEX")" && zip -qr "$GITHUB_WORKSPACE/Dist/wanted_cairo-webgl.zip" .)
+          ls -la Dist/
+
+      - name: Commit deliverables to repository
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Dist/
+          if git diff --cached --quiet; then
+            echo "Dist already up to date"
+          else
+            git commit -m "chore: publish v0.9.0 build artifacts"
+            git pull --rebase origin arena/97419263-game-name || true
+            git push origin HEAD:arena/97419263-game-name
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v0.9.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v0.9.0 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip --clobber --repo "${{ github.repository }}"
+          else
+            gh release create v0.9.0 Dist/wanted_cairo.apk Dist/wanted_cairo-webgl.zip \
+              --repo "${{ github.repository }}" \
+              --title "مطلوب في القاهرة v0.9.0 — WANTED: CAIRO" \
+              --notes "أول بناء سحابي كامل للعبة: APK لأندرويد + نسخة WebGL. Built with Unity 6000.0.23f1 via GameCI. Android: Redmi Note 9S tiers, min SDK 24. WebGL: needs a modern browser."
+          fi
