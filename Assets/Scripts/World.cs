@@ -24,6 +24,7 @@ namespace Wesh
             BuildGround();
             BuildDistricts();
             BuildProps();
+            BuildStreetLife();
             BuildNile();
             SpawnTraffic();
             SpawnNPCs();
@@ -37,13 +38,13 @@ namespace Wesh
         {
             _roadMat = Mats.Get("road", "Roads/road_asphalt.png", Color.white, false, 0.08f);
             _sideMat = Mats.Get("side", "Roads/road_sidewalk.png", Color.white, false, 0.1f);
-            _waterMat = Mats.Get("water", "Roads/road_asphalt.png", new Color(0.16f, 0.34f, 0.42f), false, 0.5f, 0.1f);
+            _waterMat = Mats.Get("water", "Nature/water_ripple.png", new Color(0.55f, 0.8f, 0.9f), false, 0.55f, 0.05f);
 
             // base dirt/asphalt plane
             var basep = GameObject.CreatePrimitive(PrimitiveType.Plane);
             basep.name = "BaseGround";
             basep.transform.SetParent(_root); basep.transform.localScale = new Vector3(60, 1, 60);
-            basep.GetComponent<Renderer>().sharedMaterial = Mats.Get("base", "Ground/soil.png", new Color(0.75f, 0.72f, 0.66f));
+            basep.GetComponent<Renderer>().sharedMaterial = Mats.Get("base", "Nature/ground_sand.png", new Color(0.95f, 0.92f, 0.86f), false, 0.1f);
 
             // cross avenues: horizontal (E-W) + vertical (N-S)
             MakeRoad(new Vector3(0, 0.02f, 0), new Vector3(480, 1, 26), _roadMat);
@@ -196,6 +197,148 @@ namespace Wesh
             go.transform.position = new Vector3(0, -400, 0);
         }
 
+        // ------------------------------------------------------------- street life
+        void BuildStreetLife()
+        {
+            var wood = Mats.Get("wood", "Extra/wood_planks.png", new Color(1f, 0.92f, 0.8f), false, 0.3f);
+            var awnA = Mats.Get("awnA", "Extra/awning_fabric.png", Color.white, false, 0.35f);
+            var awnB = Mats.Get("awnB", "Extra/awning_fabric.png", new Color(0.55f, 0.9f, 0.8f), false, 0.35f);
+            var rust = Mats.Get("rust", "Extra/metal_rust.png", Color.white, false, 0.35f, 0.35f);
+            var plaster = Mats.Get("plast", "Extra/wall_plaster.png", Color.white, false, 0.25f);
+            var leaf = Mats.Get("leaf", null, new Color(0.26f, 0.5f, 0.22f));
+            var leaf2 = Mats.Get("leaf2", null, new Color(0.4f, 0.58f, 0.25f));
+            var trunkM = Mats.Get("trunkM", "Extra/wood_planks.png", new Color(0.62f, 0.48f, 0.34f), false, 0.25f);
+            var lampHead = Mats.Get("lampHead", null, new Color(1f, 0.93f, 0.7f), false, 0.4f, 0f, new Color(1f, 0.88f, 0.55f));
+            var white = Mats.Get("poleW", null, new Color(0.92f, 0.92f, 0.9f));
+            var cloth = new[] {
+                Mats.Get("cloth0", null, new Color(0.9f, 0.3f, 0.28f)),
+                Mats.Get("cloth1", null, new Color(0.3f, 0.7f, 0.65f)),
+                Mats.Get("cloth2", null, new Color(0.95f, 0.8f, 0.3f)),
+                Mats.Get("cloth3", null, new Color(0.95f, 0.95f, 0.95f)),
+                Mats.Get("cloth4", null, new Color(0.55f, 0.45f, 0.8f)),
+            };
+
+            GameObject Box(string n, Vector3 pos, Vector3 scale, Quaternion rot, Material m, bool col = true)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                b.name = n; b.transform.SetParent(_root);
+                b.transform.position = pos; b.transform.rotation = rot;
+                b.transform.localScale = scale;
+                if (!col) Object.Destroy(b.GetComponent<Collider>());
+                b.GetComponent<Renderer>().sharedMaterial = m;
+                return b;
+            }
+            GameObject Cyl(string n, Vector3 pos, Vector3 scale, Quaternion rot, Material m, bool col = true)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                c.name = n; c.transform.SetParent(_root);
+                c.transform.position = pos; c.transform.rotation = rot;
+                c.transform.localScale = scale;
+                if (!col) Object.Destroy(c.GetComponent<Collider>());
+                c.GetComponent<Renderer>().sharedMaterial = m;
+                return c;
+            }
+            GameObject Ball(string n, Vector3 pos, float r, Material m)
+            {
+                var s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                s.name = n; s.transform.SetParent(_root);
+                s.transform.position = pos; s.transform.localScale = Vector3.one * r;
+                s.GetComponent<Renderer>().sharedMaterial = m;
+                return s;
+            }
+
+            void Stall(Vector3 o, float yaw, Material awn)
+            {
+                var rot = Quaternion.Euler(0, yaw, 0);
+                var fwd = rot * Vector3.forward;
+                var right = rot * Vector3.right;
+                // 4 posts + counter + back wall
+                for (int i = -1; i <= 1; i += 2)
+                    for (int j = -1; j <= 1; j += 2)
+                        Cyl("StallPost", o + right * (i * 1.3f) + fwd * (j * 0.7f) + Vector3.up * 1.1f,
+                            new Vector3(0.09f, 2.2f, 0.09f), Quaternion.identity, wood, false);
+                Box("StallCounter", o + Vector3.up * 0.5f, new Vector3(2.7f, 0.9f, 1.4f), rot, wood);
+                Box("StallBack", o - fwd * 0.75f + Vector3.up * 1.1f, new Vector3(2.7f, 2.2f, 0.08f), rot, plaster, false);
+                // striped canopy, slightly tilted toward the street
+                var can = Box("StallCanopy", o + Vector3.up * 2.35f + fwd * 0.25f, new Vector3(3.1f, 0.06f, 2.1f),
+                    Quaternion.Euler(6f, yaw, 0), awn, false);
+                // goods on the counter
+                var goods = new[] { cloth[0], cloth[2], leaf2 };
+                for (int g = 0; g < 3; g++)
+                    Box("Goods", o + right * ((g - 1) * 0.75f) + fwd * 0.15f + Vector3.up * 1.05f,
+                        new Vector3(0.5f, 0.35f, 0.5f), rot, goods[g], false);
+                // crates + barrel beside the stall
+                Box("Crate", o + right * 1.85f + Vector3.up * 0.3f, Vector3.one * 0.6f, rot, wood);
+                Box("Crate", o + right * 1.85f + fwd * 0.65f + Vector3.up * 0.25f, Vector3.one * 0.5f,
+                    Quaternion.Euler(0, yaw + 25f, 0), wood);
+                Cyl("Barrel", o - right * 1.8f + Vector3.up * 0.45f, new Vector3(0.55f, 0.9f, 0.55f), Quaternion.identity, rust);
+            }
+
+            void Tree(Vector3 o, float r)
+            {
+                Cyl("TreeTrunk", o + Vector3.up * 1.6f, new Vector3(0.32f, 3.2f, 0.32f), Quaternion.identity, trunkM);
+                Ball("TreeLeaf", o + Vector3.up * 3.7f, r, leaf);
+                Ball("TreeLeaf", o + new Vector3(r * 0.55f, 3.3f, r * 0.3f), r * 0.7f, leaf2);
+                Ball("TreeLeaf", o + new Vector3(-r * 0.5f, 3.35f, -r * 0.35f), r * 0.65f, leaf);
+            }
+
+            void Laundry(Vector3 o, float yaw)
+            {
+                var rot = Quaternion.Euler(0, yaw, 0);
+                var right = rot * Vector3.right;
+                Cyl("LaundryPole", o - right * 3f + Vector3.up * 1.6f, new Vector3(0.1f, 3.2f, 0.1f), Quaternion.identity, white, false);
+                Cyl("LaundryPole", o + right * 3f + Vector3.up * 1.6f, new Vector3(0.1f, 3.2f, 0.1f), Quaternion.identity, white, false);
+                Box("LaundryLine", o + Vector3.up * 3.05f, new Vector3(6f, 0.03f, 0.03f), rot, white, false);
+                for (int i = 0; i < 5; i++)
+                {
+                    var p = o + right * ((i - 2) * 1.1f) + Vector3.up * 2.55f;
+                    Box("LaundryCloth", p, new Vector3(0.75f, 0.95f, 0.03f),
+                        Quaternion.Euler(0, yaw, (i % 2 == 0 ? 3f : -3f)), cloth[i % cloth.Length], false);
+                }
+            }
+
+            // market stalls + trees + laundry inside every district
+            foreach (var d in Config.Districts)
+            {
+                var c = new Vector3(d.center.x, 0, d.center.y);
+                Stall(c + new Vector3(-d.half * 0.45f, 0, d.half * 0.35f), 90, awnA);
+                Stall(c + new Vector3(-d.half * 0.45f, 0, d.half * 0.05f), 90, awnB);
+                Stall(c + new Vector3(d.half * 0.35f, 0, -d.half * 0.45f), 0, awnA);
+                Tree(c + new Vector3(d.half * 0.5f, 0, d.half * 0.5f), 1.7f);
+                Tree(c + new Vector3(-d.half * 0.55f, 0, -d.half * 0.5f), 1.5f);
+                Tree(c + new Vector3(d.half * 0.55f, 0, -d.half * 0.3f), 1.4f);
+                Laundry(c + new Vector3(d.half * 0.2f, 0, d.half * 0.55f), Random.Range(0, 360));
+                Laundry(c + new Vector3(-d.half * 0.3f, 0, -d.half * 0.55f), Random.Range(0, 360));
+            }
+
+            // leafy trees + lamps along both main avenues
+            for (float t = -190; t <= 190; t += 38)
+            {
+                Tree(new Vector3(t, 0, 19f), 1.6f);
+                Tree(new Vector3(t, 0, -19f), 1.5f);
+                Tree(new Vector3(19f, 0, t), 1.6f);
+                Tree(new Vector3(-19f, 0, t), 1.5f);
+
+                foreach (var lz in new[] { 13f, -13f })
+                {
+                    Cyl("LampPole", new Vector3(t, 0, lz) + Vector3.up * 2.6f, new Vector3(0.14f, 5.2f, 0.14f), Quaternion.identity, white);
+                    Box("LampHead", new Vector3(t, 0, lz) + Vector3.up * 5.3f, new Vector3(0.7f, 0.25f, 0.45f), Quaternion.identity, lampHead, false);
+                }
+                foreach (var lx in new[] { 13f, -13f })
+                {
+                    Cyl("LampPole", new Vector3(lx, 0, t) + Vector3.up * 2.6f, new Vector3(0.14f, 5.2f, 0.14f), Quaternion.identity, white);
+                    Box("LampHead", new Vector3(lx, 0, t) + Vector3.up * 5.3f, new Vector3(0.45f, 0.25f, 0.7f), Quaternion.identity, lampHead, false);
+                }
+            }
+
+            // riverside palms + benches (nile band is z > 210)
+            for (int i = -4; i <= 4; i++)
+            {
+                Tree(new Vector3(i * 24f, 0, 206f), 1.8f);
+                Box("Bench", new Vector3(i * 24f + 8f, 0, 208f), new Vector3(2.2f, 0.5f, 0.6f), Quaternion.identity, wood);
+            }
+        }
+
         void BuildNile()
         {
             // north water band + bridge on the N-S avenue
@@ -258,11 +401,11 @@ namespace Wesh
         void SpawnTraffic()
         {
             // loop traffic on the two avenues
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 14; i++)
             {
                 bool horiz = i % 2 == 0;
                 float lane = (i % 4 < 2) ? -6f : 6f;
-                float t = -190f + (i * 47f) % 380f;
+                float t = -190f + (i * 31f) % 380f;
                 Vector3 pos = horiz ? new Vector3(t, 0, lane) : new Vector3(lane, 0, t);
                 float yaw = horiz ? (lane < 0 ? 90 : -90) : (lane < 0 ? 0 : 180);
                 var kinds = new[] { "taxi", "microbus", "sedan", "van", "pickup" };
@@ -279,6 +422,15 @@ namespace Wesh
             SpawnVehicle("pickup", new Vector3(30, 0, 150), 180);
             SpawnVehicle("van", new Vector3(-24, 0, -150), 0);
             SpawnVehicle("taxi", new Vector3(-160, 0, 24), 90);
+            // rows along the avenues (curbside, lane ±10.5)
+            SpawnVehicle("sedan", new Vector3(-70, 0, -10.5f), 90);
+            SpawnVehicle("taxi", new Vector3(-40, 0, 10.5f), -90);
+            SpawnVehicle("van", new Vector3(60, 0, -10.5f), 90);
+            SpawnVehicle("sedan", new Vector3(95, 0, 10.5f), -90);
+            SpawnVehicle("pickup", new Vector3(-10.5f, 0, 70), 0);
+            SpawnVehicle("taxi", new Vector3(10.5f, 0, -55), 180);
+            SpawnVehicle("sedan", new Vector3(-10.5f, 0, -120), 0);
+            SpawnVehicle("microbus", new Vector3(10.5f, 0, 130), 180);
         }
 
         public NPC SpawnNPC(Vector3 pos, bool thug = false, string kind = "ped")
@@ -298,13 +450,22 @@ namespace Wesh
         {
             foreach (var d in Config.Districts)
             {
-                int count = d.id == "hussen" || d.id == "downtown" ? 5 : 3;
+                int count = d.id == "hussen" || d.id == "downtown" ? 10 : 6;
                 for (int i = 0; i < count; i++)
                 {
                     var p = new Vector3(d.center.x + Random.Range(-d.half * .7f, d.half * .7f), 0,
                                         d.center.y + Random.Range(-d.half * .7f, d.half * .7f));
                     SpawnNPC(p);
                 }
+            }
+            // walkers along the main avenues (outer sidewalk)
+            for (int i = 0; i < 10; i++)
+            {
+                bool horiz = i % 2 == 0;
+                float side = (i % 4 < 2) ? 16f : -16f;
+                float t = -170f + i * 34f;
+                var p = horiz ? new Vector3(t, 0, side) : new Vector3(side, 0, t);
+                SpawnNPC(p);
             }
             // mission thugs (spawned again by Missions when needed)
         }
