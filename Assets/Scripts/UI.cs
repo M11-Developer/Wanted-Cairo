@@ -749,9 +749,13 @@ namespace Wesh
                 new Vector2(-330, -330), new Vector2(330, 330));
             // aged paper backdrop behind the procedural map (GetPixels needs read/write — RawImage doesn't)
             var paperBg = new GameObject("MapPaper", typeof(RectTransform)).GetComponent<RectTransform>();
-            paperBg.SetParent(frame, false); Stretch(paperBg);
+            paperBg.SetParent(frame, false);
+            paperBg.anchorMin = Vector2.zero; paperBg.anchorMax = Vector2.one;
+            paperBg.offsetMin = Vector2.zero; paperBg.offsetMax = Vector2.zero;
             var paperImg = new GameObject("paper", typeof(RectTransform)).GetComponent<RectTransform>();
-            paperImg.SetParent(paperBg, false); Stretch(paperImg);
+            paperImg.SetParent(paperBg, false);
+            paperImg.anchorMin = Vector2.zero; paperImg.anchorMax = Vector2.one;
+            paperImg.offsetMin = Vector2.zero; paperImg.offsetMax = Vector2.zero;
             var pr = paperImg.gameObject.AddComponent<RawImage>();
             pr.texture = Assets.Tex("Textures/Extra/map_paper.png");
             pr.raycastTarget = false; pr.color = new Color(1f, 1f, 1f, 0.9f);

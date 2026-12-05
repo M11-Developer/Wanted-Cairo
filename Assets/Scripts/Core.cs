@@ -74,7 +74,7 @@ namespace Wesh
                     var inFolder = Resources.LoadAll<AnimationClip>(folder);
                     var list = new List<AnimationClip>();
                     foreach (var c in inFolder)
-                        if (c != null && c.name.StartsWith(prefix, StringComparison.Ordinal)) list.Add(c);
+                        if (c != null && c.name.StartsWith(prefix)) list.Add(c);
                     all = list.ToArray();
                 }
             }
