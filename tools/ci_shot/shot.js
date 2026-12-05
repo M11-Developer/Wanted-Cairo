@@ -1,8 +1,8 @@
-// QA screenshots for the Unity WebGL build (CI) — v5.
-// Usage: node shot.js <url> <outdir> <prefix> <sleepTitle> <sleepAfterClick> <worldPollMax>
-// v5: NO waitForFunction/evaluate (they hang on a frozen Unity renderer);
-// only driver-side sleeps + screenshots (proven to work), plus a Node watchdog
-// that force-exits so the job fails fast with logs instead of burning the timeout.
+// QA screenshots for the Unity WebGL build (CI) — v6.
+// Usage: node shot.js <url> <outdir> <prefix> <initialSleep> <afterClickSleep> <worldPollMax>
+// v6: wait until the title frame is STABLE (two consecutive identical screenshots =
+// Unity loader finished, canvas fullscreen), THEN click New Game so the break-on-change
+// can only mean the loading screen. Also echoes Unity [BOOT] logs for crash triage.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -14,8 +14,8 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   const url = process.argv[2];
   const out = process.argv[3];
   const prefix = process.argv[4] || 'qa';
-  const sleepTitle = parseInt(process.argv[5] || '20000', 10);
-  const sleepAfterClick = parseInt(process.argv[6] || '4000', 10);
+  const initialSleep = parseInt(process.argv[5] || '8000', 10);
+  const afterClickSleep = parseInt(process.argv[6] || '4000', 10);
   const worldPollMax = parseInt(process.argv[7] || '60000', 10);
 
   fs.mkdirSync(out, { recursive: true });
@@ -25,7 +25,9 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   });
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   page.on('console', (m) => {
-    if (m.type() === 'error') console.log(`[error] ${m.text().slice(0, 300)}`);
+    const t = m.text();
+    if (m.type() === 'error') console.log(`[error] ${t.slice(0, 300)}`);
+    else if (t.indexOf('[BOOT]') >= 0) console.log(`[boot] ${t.slice(0, 300)}`);
   });
   page.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
 
@@ -33,20 +35,31 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
   console.log('goto done; waiting for canvas');
   await page.waitForSelector('canvas', { timeout: 60000 });
-  console.log('canvas present; sleeping', sleepTitle);
-  await page.waitForTimeout(sleepTitle);
+  console.log('canvas present; initial sleep', initialSleep);
+  await page.waitForTimeout(initialSleep);
 
-  const shot = async (name) => {
+  const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
+  const shotBuf = async (name) => {
     const p = path.join(out, `${prefix}_${name}.png`);
     await page.screenshot({ path: p, timeout: 30000 });
     const buf = fs.readFileSync(p);
-    console.log('shot', p, buf.length, crypto.createHash('md5').update(buf).digest('hex'));
+    console.log('shot', p, buf.length, md5(buf));
     return buf;
   };
 
-  const titleBuf = await shot('01_title');
+  // wait for a stable title frame (loader done): two consecutive identical shots
+  let prev = await shotBuf('01_title');
+  let stable = false;
+  for (let i = 0; i < 8 && !stable; i++) {
+    await page.waitForTimeout(4000);
+    const now = await shotBuf('01_title');
+    if (now.equals(prev)) { stable = true; console.log('title stable at extra', (i + 1) * 4, 's'); }
+    prev = now;
+  }
+  if (!stable) console.log('WARN: title never stabilized');
+  const titleBuf = prev;
 
-  // click New Game with a fresh canvas box each try; stop when the frame changes
+  // click New Game with a fresh canvas box; frame change now means loading appeared
   let clicked = false;
   for (let i = 0; i < 5; i++) {
     const box = await page.locator('canvas').boundingBox({ timeout: 10000 });
@@ -56,20 +69,20 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
     await page.waitForTimeout(250);
     await page.mouse.click(cx, cy);
     console.log('click try', i, 'at', Math.round(cx), Math.round(cy), 'box', JSON.stringify(box));
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1800);
     const now = await page.screenshot({ timeout: 30000 });
     if (!now.equals(titleBuf)) { console.log('frame changed after click', i); clicked = true; break; }
   }
   if (!clicked) console.log('WARN: frame never changed after clicks');
 
-  await page.waitForTimeout(sleepAfterClick);
-  const loadingBuf = await shot('02_loading');
+  await page.waitForTimeout(afterClickSleep);
+  const loadingBuf = await shotBuf('02_loading');
 
   let worldBuf = loadingBuf;
   const step = 10000;
   for (let waited = 0; waited < worldPollMax; waited += step) {
     await page.waitForTimeout(step);
-    worldBuf = await shot('03_world');
+    worldBuf = await shotBuf('03_world');
     if (!worldBuf.equals(loadingBuf)) { console.log('world ready after', waited + step, 'ms'); break; }
     console.log('still loading...', waited + step);
   }
