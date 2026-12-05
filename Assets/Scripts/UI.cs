@@ -268,13 +268,13 @@ namespace Wesh
             // bottom-right action buttons
             ActionBtn("لكم", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-250, 40), new Vector2(-150, 140),
                 () => { if (Player.I != null) Player.I.PunchNow(); }, 24);
-            ActionBtn("E", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-140, 130), new Vector2(-40, 230),
-                () => { if (Player.I != null) Player.I.InteractNow(); });
-            ActionBtn("JUMP", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-370, 40), new Vector2(-260, 150),
-                () => { if (Player.I != null) Player.I.JumpNow(); }, 20);
+            ActionBtn("تفاعل", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-140, 130), new Vector2(-40, 230),
+                () => { if (Player.I != null) Player.I.InteractNow(); }, 24);
+            ActionBtn("اقفز", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-370, 40), new Vector2(-260, 150),
+                () => { if (Player.I != null) Player.I.JumpNow(); }, 22);
             ActionBtn("هاتف", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-370, 160), new Vector2(-270, 260),
                 () => ShowScreen("phone"), 22);
-            ActionBtn("MAP", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-140, 240), new Vector2(-40, 330),
+            ActionBtn("خريطة", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-140, 240), new Vector2(-40, 330),
                 () => ShowScreen("map"), 20);
             ActionBtn("||", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-60, 340), new Vector2(0, 400),
                 () => ShowScreen("pause"), 24);
