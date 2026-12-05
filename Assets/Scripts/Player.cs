@@ -100,8 +100,8 @@ namespace Wesh
             _cc = gameObject.AddComponent<CharacterController>();
             _cc.height = 1.75f; _cc.radius = 0.32f; _cc.center = new Vector3(0, 0.9f, 0);
             _anim = gameObject.AddComponent<Animation>();
-            foreach (var c in Assets.Clips("Models/Characters/hero"))
-                if (c != null) _anim.AddClip(c, c.name);
+            Assets.AddClipsTo(_anim, "Models/Characters", "hero",
+                new[] { "hero_idle", "hero_walk", "hero_run", "hero_jump", "hero_enter", "hero_sit", "hero_talk" });
             _anim.playAutomatically = false;
             var camGo = new GameObject("FollowCam");
             _cam = camGo.transform;

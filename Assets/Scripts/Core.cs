@@ -50,14 +50,50 @@ namespace Wesh
         public static Texture2D Tex(string path)
         {
             if (_tex.TryGetValue(path, out var t)) return t;
-            t = Resources.Load<Texture2D>(path);
+            // Resources.Load does not accept file extensions — strip image extensions
+            var loadPath = path;
+            var dot = loadPath.LastIndexOf('.');
+            var slash = loadPath.LastIndexOf('/');
+            if (dot > slash)
+            {
+                var ext = loadPath.Substring(dot).ToLowerInvariant();
+                if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".tga" || ext == ".psd")
+                    loadPath = loadPath.Substring(0, dot);
+            }
+            t = Resources.Load<Texture2D>(loadPath);
             // legacy shorthand: many callers pass paths relative to Resources/Textures/
-            if (t == null && !path.StartsWith("Textures/"))
-                t = Resources.Load<Texture2D>("Textures/" + path);
+            if (t == null && !loadPath.StartsWith("Textures/"))
+                t = Resources.Load<Texture2D>("Textures/" + loadPath);
             if (t == null) Debug.LogError("Missing texture: " + path);
             else if (t.anisoLevel < 4) t.anisoLevel = 4;   // crisp ground/road at grazing angles (AA pass)
             _tex[path] = t;
             return t;
+        }
+
+        // Load animation clips file-by-file (FBX sub-assets) and register them on the
+        // Animation component under both their asset name and a short alias
+        // ("hero_idle.fbx" -> "idle") so Play("idle") always resolves.
+        public static void AddClipsTo(Animation anim, string dir, string prefix, string[] files)
+        {
+            if (anim == null) return;
+            foreach (var f in files)
+            {
+                var shortName = f.StartsWith(prefix + "_") ? f.Substring(prefix.Length + 1) : f;
+                AnimationClip[] arr;
+                try { arr = Resources.LoadAll<AnimationClip>(dir + "/" + f); }
+                catch { arr = null; }
+                if (arr == null || arr.Length == 0)
+                {
+                    Debug.LogWarning("[Clips] no clips in " + dir + "/" + f);
+                    continue;
+                }
+                foreach (var c in arr)
+                {
+                    if (c == null) continue;
+                    if (anim[c.name] == null) anim.AddClip(c, c.name);
+                    if (anim[shortName] == null) anim.AddClip(c, shortName);
+                }
+            }
         }
 
         public static AnimationClip[] Clips(string path)

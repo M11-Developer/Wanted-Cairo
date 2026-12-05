@@ -893,8 +893,8 @@ namespace Wesh
                      : r < 0.84f ? "f1" : "f2";
             }
             _anim = gameObject.AddComponent<Animation>();
-            foreach (var c in Assets.Clips("Models/Characters/ped"))
-                if (c != null) _anim.AddClip(c, c.name);
+            Assets.AddClipsTo(_anim, "Models/Characters", "ped",
+                new[] { "ped_idle", "ped_walk", "ped_base" });
             _anim.playAutomatically = false;
             Play("idle");
             ApplyNpcMats();
