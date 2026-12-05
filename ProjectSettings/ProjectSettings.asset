@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: M-Eleven
-  productName: WESH EL CAIRO
+  productName: WANTED: CAIRO
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.10588235, g: 0.078431374, b: 0.05882353, a: 1}
@@ -493,7 +493,7 @@ PlayerSettings:
   metroCertificateSubject:
   metroCertificateIssuer:
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: WESH EL CAIRO
+  metroApplicationDescription: WANTED: CAIRO
   wsaImages: {}
   metroTileShortName:
   metroTileShowName: 0

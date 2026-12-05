@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WESH EL CAIRO — procedural audio generator (numpy only).
+"""WANTED: CAIRO — procedural audio generator (numpy only).
 Outputs WAV loops & one-shots into Assets/Game/Resources/Audio/.
 Style: Cairo street ambience, Egyptian percussion & maqam-flavoured radio loops.
 """

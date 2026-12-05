@@ -1,4 +1,4 @@
-"""models_common — shared Blender helpers for WESH EL CAIRO asset pipeline.
+"""models_common — shared Blender helpers for WANTED: CAIRO asset pipeline.
 Run any generator with:  LD_LIBRARY_PATH=/home/user/stublibs <venv>/python tools/<script>.py
 """
 import math

@@ -45,3 +45,10 @@ __pycache__/
 
 # Heavy intermediate exports (final runtime assets live in Assets/)
 tools/out_intermediate/
+
+# TTS toolchain bulk (regenerable: npm pack espeak-ng; raw WAVs from lines.mjs)
+tools/tts/package/
+tools/tts/raw/
+tools/tts/*.wav
+tools/tts/*.tgz
+*.tgz

@@ -1,4 +1,4 @@
-"""Shared atlas layout for WESH EL CAIRO textures.
+"""Shared atlas layout for WANTED: CAIRO textures.
 All regions are pixel rects (x0, y0, x1, y1) on a 1024x1024 atlas.
 Models (Blender) and runtime (Unity) both rely on these exact coordinates.
 """

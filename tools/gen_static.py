@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WESH EL CAIRO — static world models: buildings (5 districts), props, bridge, boat.
+"""WANTED: CAIRO — static world models: buildings (5 districts), props, bridge, boat.
 Convention: placeable objects face -Y; 'Front' empty marks heading for runtime code.
 """
 import math

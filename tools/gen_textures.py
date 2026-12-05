@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WESH EL CAIRO — texture atlas generator (Pillow).
+"""WANTED: CAIRO — texture atlas generator (Pillow).
 Outputs runtime PNGs into Assets/Game/Resources/Textures/.
 All coordinates follow tools/atlas_layout.py.
 """

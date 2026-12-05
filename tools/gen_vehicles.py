@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WESH EL CAIRO — vehicle models (taxi, microbus, sedan, pickup, van).
+"""WANTED: CAIRO — vehicle models (taxi, microbus, sedan, pickup, van).
 Vehicles are built along Y with FRONT at -Y. Wheels are separate objects
 named Wheel_1..4; runtime determines front/left from the 'Front' empty.
 """

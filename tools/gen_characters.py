@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WESH EL CAIRO — characters: hero (Ziad) + pedestrian.
+"""WANTED: CAIRO — characters: hero (Ziad) + pedestrian.
 Mesh + armature + manual skinning + baked animation takes.
 Export strategy: <name>_base.fbx (mesh+rig, no anim) + <name>_<clip>.fbx
 (armature-only with a single action) so Unity imports clean clip names.

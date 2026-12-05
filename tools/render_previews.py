@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WESH EL CAIRO — preview renders of exported game assets (Cycles CPU).
+"""WANTED: CAIRO — preview renders of exported game assets (Cycles CPU).
 Imports the actual FBX files that Unity will consume, so these renders verify
 UVs, materials, proportions and orientation of the real deliverables.
 """
