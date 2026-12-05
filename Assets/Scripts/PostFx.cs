@@ -9,7 +9,7 @@ namespace Wesh
     {
         public static void Apply(Camera cam)
         {
-            if (cam == null || !Core.UrpActive) return;
+            if (cam == null || !Mats.UrpActive) return;
             var data = cam.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             if (GameObject.Find("__PostFx") != null) return;
