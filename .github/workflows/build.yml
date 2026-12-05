@@ -139,8 +139,7 @@ jobs:
           npm i playwright --no-fund --no-audit
           npx playwright install --with-deps chromium
           mkdir -p QA
-          node tools/ci_shot/shot.js "http://127.0.0.1:8765/index.html" QA/v1 15000 \
-            610 465 1600 loading 610 465 5500 world
+          node tools/ci_shot/shot.js "http://127.0.0.1:8765/index.html" QA v1 25000 3000 75000
           ls -la QA/
 
       - name: Push screenshots for review
