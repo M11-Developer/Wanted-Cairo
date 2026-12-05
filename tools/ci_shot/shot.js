@@ -27,6 +27,7 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   page.on('console', (m) => {
     const t = m.text();
     if (m.type() === 'error') console.log(`[error] ${t.slice(0, 300)}`);
+    else if (m.type() === 'warning') console.log(`[warn] ${t.slice(0, 300)}`);
     else if (t.indexOf('[BOOT]') >= 0) console.log(`[boot] ${t.slice(0, 300)}`);
   });
   page.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
