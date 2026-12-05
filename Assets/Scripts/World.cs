@@ -588,7 +588,8 @@ namespace Wesh
 
         public NPC SpawnNPC(Vector3 pos, bool thug = false, string kind = "ped")
         {
-            var fbx = Assets.Prefab("Models/Characters/ped");
+            // NB: there is no "ped.fbx" — the pedestrian mesh lives in ped_base.fbx
+            var fbx = Assets.Prefab("Models/Characters/ped_base");
             if (fbx == null) return null;
             var go = Object.Instantiate(fbx, pos, Quaternion.Euler(0, Random.Range(0, 360), 0), _root);
             go.name = thug ? "Thug" : "Ped";

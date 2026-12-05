@@ -32,7 +32,16 @@ namespace Wesh
         public static AudioClip Clip(string path)
         {
             if (_clips.TryGetValue(path, out var c)) return c;
-            c = Resources.Load<AudioClip>(path);
+            // Resources.Load does not accept file extensions — strip ".wav"/".ogg"/".mp3"
+            var loadPath = path;
+            var dot = loadPath.LastIndexOf('.');
+            if (dot > 0)
+            {
+                var ext = loadPath.Substring(dot);
+                if (ext == ".wav" || ext == ".ogg" || ext == ".mp3")
+                    loadPath = loadPath.Substring(0, dot);
+            }
+            c = Resources.Load<AudioClip>(loadPath);
             if (c == null) Debug.LogError("Missing audio: " + path);
             _clips[path] = c;
             return c;
@@ -42,6 +51,9 @@ namespace Wesh
         {
             if (_tex.TryGetValue(path, out var t)) return t;
             t = Resources.Load<Texture2D>(path);
+            // legacy shorthand: many callers pass paths relative to Resources/Textures/
+            if (t == null && !path.StartsWith("Textures/"))
+                t = Resources.Load<Texture2D>("Textures/" + path);
             if (t == null) Debug.LogError("Missing texture: " + path);
             else if (t.anisoLevel < 4) t.anisoLevel = 4;   // crisp ground/road at grazing angles (AA pass)
             _tex[path] = t;
@@ -51,7 +63,26 @@ namespace Wesh
         public static AnimationClip[] Clips(string path)
         {
             var all = Resources.LoadAll<AnimationClip>(path);
-            if (all == null || all.Length == 0) Debug.LogError("No clips under: " + path);
+            // prefix mode: "Models/Characters/hero" → clips of hero_*.fbx inside the parent folder
+            if (all == null || all.Length == 0)
+            {
+                var i = path.LastIndexOf('/');
+                if (i > 0)
+                {
+                    var folder = path.Substring(0, i);
+                    var prefix = path.Substring(i + 1);
+                    var inFolder = Resources.LoadAll<AnimationClip>(folder);
+                    var list = new List<AnimationClip>();
+                    foreach (var c in inFolder)
+                        if (c != null && c.name.StartsWith(prefix, StringComparison.Ordinal)) list.Add(c);
+                    all = list.ToArray();
+                }
+            }
+            if (all == null || all.Length == 0)
+            {
+                Debug.LogError("No clips under: " + path);
+                all = new AnimationClip[0];
+            }
             return all;
         }
     }

@@ -728,20 +728,6 @@ namespace Wesh
                             px[yy * 256 + xx] = cols[di];
                     }
             }
-            // aged paper base from the generated map texture (streets/blocks drawn above stay readable)
-            var paper = Resources.Load<Texture2D>("Textures/Extra/map_paper");
-            if (paper != null)
-            {
-                var src = paper.GetPixels();
-                int sw = paper.width, sh = paper.height;
-                for (int y = 0; y < 256; y++)
-                    for (int x = 0; x < 256; x++)
-                    {
-                        var pc = src[(y * sh / 256) * sw + (x * sw / 256)];
-                        int i = y * 256 + x;
-                        px[i] = Color.Lerp(px[i], pc, 0.34f);
-                    }
-            }
             tex.SetPixels(px);
             tex.Apply();
             return tex;
@@ -761,6 +747,14 @@ namespace Wesh
             var frame = B.Panel(p, "MapFrame", new Color(0, 0, 0, 0.5f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-330, -330), new Vector2(330, 330));
+            // aged paper backdrop behind the procedural map (GetPixels needs read/write — RawImage doesn't)
+            var paperBg = new GameObject("MapPaper", typeof(RectTransform)).GetComponent<RectTransform>();
+            paperBg.SetParent(frame, false); Stretch(paperBg);
+            var paperImg = new GameObject("paper", typeof(RectTransform)).GetComponent<RectTransform>();
+            paperImg.SetParent(paperBg, false); Stretch(paperImg);
+            var pr = paperImg.gameObject.AddComponent<RawImage>();
+            pr.texture = Assets.Tex("Textures/Extra/map_paper.png");
+            pr.raycastTarget = false; pr.color = new Color(1f, 1f, 1f, 0.9f);
             _mapImg = B.Tex(frame, _mapTex, Vector2.zero, Vector2.one, new Vector2(8, 8), new Vector2(-8, -8));
             // district labels
             foreach (var d in Config.Districts)
