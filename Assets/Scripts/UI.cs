@@ -410,7 +410,7 @@ namespace Wesh
                     Application.Quit();
 #endif
                 });
-            B.Label(p, "M-Eleven © 2026  ·  v0.9.2", 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.6f),
+            B.Label(p, "M-Eleven © 2026  ·  v1.0.0", 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.6f),
                 Vector2.zero, Vector2.one, new Vector2(0, 40), new Vector2(0, 10));
             // live input diagnosis (visible in the next screenshot)
             B.Label(p, "input: " + (_inputModuleName ?? "?"), 16, TextAnchor.LowerCenter, new Color(0.5f, 1f, 0.6f, 0.75f),
@@ -460,6 +460,15 @@ namespace Wesh
         void ScreenLoading()
         {
             var p = Full("loading", new Color(0.04f, 0.05f, 0.08f));
+            var artL = Resources.Load<Texture2D>("Textures/Title/loading");
+            if (artL != null)
+            {
+                var img = B.Tex(p, artL, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                img.raycastTarget = false;
+                var sc = B.Panel(p, "Scrim", new Color(0.02f, 0.03f, 0.05f, 0.5f),
+                    Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                sc.GetComponent<Image>().raycastTarget = false;
+            }
             Logo(p, -80);
             B.Label(p, Lang() == Config.Lang.AR ? "جاري التحميل…" : "Loading…", 30, TextAnchor.MiddleCenter,
                 Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -719,6 +728,20 @@ namespace Wesh
                             px[yy * 256 + xx] = cols[di];
                     }
             }
+            // aged paper base from the generated map texture (streets/blocks drawn above stay readable)
+            var paper = Resources.Load<Texture2D>("Textures/Extra/map_paper");
+            if (paper != null)
+            {
+                var src = paper.GetPixels();
+                int sw = paper.width, sh = paper.height;
+                for (int y = 0; y < 256; y++)
+                    for (int x = 0; x < 256; x++)
+                    {
+                        var pc = src[(y * sh / 256) * sw + (x * sw / 256)];
+                        int i = y * 256 + x;
+                        px[i] = Color.Lerp(px[i], pc, 0.34f);
+                    }
+            }
             tex.SetPixels(px);
             tex.Apply();
             return tex;
@@ -774,8 +797,14 @@ namespace Wesh
                 () => Missions.I.OnChoice(false), new Color(0.5f, 0.18f, 0.15f));
             _choicePanel.SetActive(false);
 
-            // ending screen
+            // ending screen (per-ending art swapped in ShowEnding)
             var e = Full("ending", new Color(0.02f, 0.03f, 0.05f));
+            _endingImg = B.Tex(e, null, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _endingImg.raycastTarget = false;
+            _endingImg.color = Color.clear;
+            var esc = B.Panel(e, "EndingScrim", new Color(0.02f, 0.03f, 0.05f, 0.55f),
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            esc.GetComponent<Image>().raycastTarget = false;
             _endingTxt = B.Label(e, "", 40, TextAnchor.MiddleCenter, Color.white,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-500, -100), new Vector2(500, 100));
             B.Label(e, Config.L("ending_ar", Lang()), 64, TextAnchor.MiddleCenter, new Color(1f, 0.83f, 0.32f),
@@ -789,6 +818,7 @@ namespace Wesh
                 });
         }
         Text _choiceTxt, _endingTxt;
+        RawImage _endingImg;
 
         void ScreenDeath()
         {
@@ -878,6 +908,12 @@ namespace Wesh
         public void ShowEnding(int idx)
         {
             var lang = Lang();
+            if (_endingImg != null)
+            {
+                var keys = new[] { "deal", "street", "neutral" };
+                var tex = Resources.Load<Texture2D>("Textures/Endings/ending_" + keys[Mathf.Clamp(idx, 0, keys.Length - 1)]);
+                if (tex != null) { _endingImg.texture = tex; _endingImg.color = Color.white; }
+            }
             _endingTxt.text = B.S(lang == Config.Lang.AR ? Config.EndingAr[idx] : Config.EndingEn[idx]);
             AudioDirector.I.PlaySfx("Audio/Missions/sting_dramatic.wav");
             AudioDirector.I.MusicPlay("Audio/Radio/menu_theme.wav");

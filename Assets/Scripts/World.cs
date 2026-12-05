@@ -15,6 +15,22 @@ namespace Wesh
         public float TimeOfDay = 0.32f;       // 0..1 (0.25 = morning)
         Transform _root;
         Material _roadMat, _sideMat, _waterMat;
+        // secondary animation registry (laundry, awnings, trees — phase-offset sway)
+        readonly List<Transform> _swayT = new List<Transform>();
+        readonly List<Vector3> _swayE = new List<Vector3>();
+        readonly List<float> _swayP = new List<float>();
+        readonly List<float> _swayA = new List<float>();
+        // stall spots (x,y,z,yaw) recorded by BuildStreetLife for pack dressing
+        readonly List<Vector4> _stalls = new List<Vector4>();
+
+        void Sway(Transform t, float amp, float phase)
+        {
+            if (t == null) return;
+            _swayT.Add(t);
+            _swayE.Add(t.localEulerAngles);
+            _swayP.Add(phase);
+            _swayA.Add(amp);
+        }
 
         void Awake()
         {
@@ -25,6 +41,7 @@ namespace Wesh
             BuildDistricts();
             BuildProps();
             BuildStreetLife();
+            BuildPackProps();
             BuildNile();
             SpawnTraffic();
             SpawnNPCs();
@@ -210,6 +227,10 @@ namespace Wesh
             var trunkM = Mats.Get("trunkM", "Extra/wood_planks.png", new Color(0.62f, 0.48f, 0.34f), false, 0.25f);
             var lampHead = Mats.Get("lampHead", null, new Color(1f, 0.93f, 0.7f), false, 0.4f, 0f, new Color(1f, 0.88f, 0.55f));
             var white = Mats.Get("poleW", null, new Color(0.92f, 0.92f, 0.9f));
+            var shutterM = Mats.Get("shutterM", "Extra/shutter.png", Color.white, false, 0.45f, 0.3f);
+            var signM = Mats.Get("signM", "Extra/signboard.png", Color.white, false, 0.3f);
+            var posterA = Mats.Get("posterA", "Extra/poster_pharmacy.png", Color.white, false, 0.3f);
+            var posterB = Mats.Get("posterB", "Extra/poster_cinema.png", Color.white, false, 0.3f);
             var cloth = new[] {
                 Mats.Get("cloth0", null, new Color(0.9f, 0.3f, 0.28f)),
                 Mats.Get("cloth1", null, new Color(0.3f, 0.7f, 0.65f)),
@@ -249,19 +270,24 @@ namespace Wesh
 
             void Stall(Vector3 o, float yaw, Material awn)
             {
+                _stalls.Add(new Vector4(o.x, o.y, o.z, yaw));
                 var rot = Quaternion.Euler(0, yaw, 0);
                 var fwd = rot * Vector3.forward;
                 var right = rot * Vector3.right;
-                // 4 posts + counter + back wall
+                // 4 posts + counter + back wall (some stalls are shuttered)
                 for (int i = -1; i <= 1; i += 2)
                     for (int j = -1; j <= 1; j += 2)
                         Cyl("StallPost", o + right * (i * 1.3f) + fwd * (j * 0.7f) + Vector3.up * 1.1f,
                             new Vector3(0.09f, 2.2f, 0.09f), Quaternion.identity, wood, false);
                 Box("StallCounter", o + Vector3.up * 0.5f, new Vector3(2.7f, 0.9f, 1.4f), rot, wood);
-                Box("StallBack", o - fwd * 0.75f + Vector3.up * 1.1f, new Vector3(2.7f, 2.2f, 0.08f), rot, plaster, false);
-                // striped canopy, slightly tilted toward the street
+                Box("StallBack", o - fwd * 0.75f + Vector3.up * 1.1f, new Vector3(2.7f, 2.2f, 0.08f), rot,
+                    Random.value < 0.35f ? shutterM : plaster, false);
+                // striped canopy, slightly tilted toward the street — flutters in the wind
                 var can = Box("StallCanopy", o + Vector3.up * 2.35f + fwd * 0.25f, new Vector3(3.1f, 0.06f, 2.1f),
                     Quaternion.Euler(6f, yaw, 0), awn, false);
+                Sway(can.transform, 1.6f, Random.Range(0f, 6.28f));
+                // painted sign board above the canopy (faces the street)
+                Box("StallSign", o + fwd * 1.3f + Vector3.up * 2.9f, new Vector3(2.35f, 0.6f, 0.07f), rot, signM, false);
                 // goods on the counter
                 var goods = new[] { cloth[0], cloth[2], leaf2 };
                 for (int g = 0; g < 3; g++)
@@ -292,8 +318,9 @@ namespace Wesh
                 for (int i = 0; i < 5; i++)
                 {
                     var p = o + right * ((i - 2) * 1.1f) + Vector3.up * 2.55f;
-                    Box("LaundryCloth", p, new Vector3(0.75f, 0.95f, 0.03f),
+                    var clothGo = Box("LaundryCloth", p, new Vector3(0.75f, 0.95f, 0.03f),
                         Quaternion.Euler(0, yaw, (i % 2 == 0 ? 3f : -3f)), cloth[i % cloth.Length], false);
+                    Sway(clothGo.transform, 4.5f, Random.Range(0f, 6.28f));
                 }
             }
 
@@ -323,11 +350,18 @@ namespace Wesh
                 {
                     Cyl("LampPole", new Vector3(t, 0, lz) + Vector3.up * 2.6f, new Vector3(0.14f, 5.2f, 0.14f), Quaternion.identity, white);
                     Box("LampHead", new Vector3(t, 0, lz) + Vector3.up * 5.3f, new Vector3(0.7f, 0.25f, 0.45f), Quaternion.identity, lampHead, false);
+                    // street poster on every other pole
+                    if (((int)(t / 38) + (lz > 0 ? 0 : 1)) % 2 == 0)
+                        Box("Poster", new Vector3(t + 0.5f, 0, lz) + Vector3.up * 2.15f, new Vector3(0.62f, 0.92f, 0.05f),
+                            Quaternion.identity, lz > 0 ? posterA : posterB, false);
                 }
                 foreach (var lx in new[] { 13f, -13f })
                 {
                     Cyl("LampPole", new Vector3(lx, 0, t) + Vector3.up * 2.6f, new Vector3(0.14f, 5.2f, 0.14f), Quaternion.identity, white);
                     Box("LampHead", new Vector3(lx, 0, t) + Vector3.up * 5.3f, new Vector3(0.45f, 0.25f, 0.7f), Quaternion.identity, lampHead, false);
+                    if (((int)(t / 38) + (lx > 0 ? 1 : 0)) % 2 == 0)
+                        Box("Poster", new Vector3(lx, 0, t + 0.5f) + Vector3.up * 2.15f, new Vector3(0.05f, 0.92f, 0.62f),
+                            Quaternion.identity, lx > 0 ? posterB : posterA, false);
                 }
             }
 
@@ -336,6 +370,125 @@ namespace Wesh
             {
                 Tree(new Vector3(i * 24f, 0, 206f), 1.8f);
                 Box("Bench", new Vector3(i * 24f + 8f, 0, 208f), new Vector3(2.2f, 0.5f, 0.6f), Quaternion.identity, wood);
+            }
+        }
+
+        // ------------------------------------------------------- Creative Trio pack props
+        // Source: creativetrio.art (Katsukagi) free model packs, mirrored on github.com/gendosplace/3dviewer.
+        // Free to use & modify (site terms: free downloads, Patreon = early access only).
+        // Imported as-is, re-materialised with the pack palette, scattered & modified by M-Eleven.
+        void BuildPackProps()
+        {
+            var ct = Mats.Get("packCT", "Models/Packs/CT_Pallete", Color.white, false, 0.35f);
+            var ek = Mats.Get("packEK", "Models/Packs/EK_Pallete", Color.white, false, 0.35f);
+
+            bool ClearOfDistricts(Vector3 p)
+            {
+                foreach (var d in Config.Districts)
+                {
+                    float dx = p.x - d.center.x, dz = p.z - d.center.y;
+                    float r = d.half + 8f;
+                    if (dx * dx + dz * dz < r * r) return false;
+                }
+                return true;
+            }
+            Vector3 DistrictSpot()
+            {
+                var d = Config.Districts[Random.Range(0, Config.Districts.Length)];
+                float ang = Random.Range(0f, 6.283f);
+                float rr = Random.Range(d.half * 0.55f, d.half * 0.78f);
+                return new Vector3(d.center.x + Mathf.Cos(ang) * rr, 0, d.center.y + Mathf.Sin(ang) * rr);
+            }
+            Vector3 AvenueSpot()
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    bool horiz = Random.value < 0.5f;
+                    float side = Random.value < 0.5f ? Random.Range(22f, 32f) : Random.Range(-32f, -22f);
+                    float t = Random.Range(-205f, 205f);
+                    var p = horiz ? new Vector3(t, 0, side) : new Vector3(side, 0, t);
+                    if (ClearOfDistricts(p)) return p;
+                }
+                return DistrictSpot();
+            }
+            Vector3 NileSpot() => new Vector3(Random.Range(-210f, 210f), 0, Random.Range(194f, 216f));
+
+            void Scatter(string path, Material mat, int count, float mul, float maxDim, System.Func<Vector3> next, bool sway)
+            {
+                var root = Assets.Prefab(path);
+                if (root == null) return;
+                var srcs = root.GetComponentsInChildren<MeshRenderer>(true);
+                if (srcs.Length == 0)
+                {
+                    Debug.LogError("[WANTED] pack has no renderers: " + path);
+                    return;
+                }
+                int placed = 0, guard = 0;
+                while (placed < count && guard++ < count * 10)
+                {
+                    var src = srcs[Random.Range(0, srcs.Length)];
+                    var bs = src.bounds.size;                       // raw asset bounds (axis-agnostic filter)
+                    if (bs.x > maxDim || bs.y > maxDim || bs.z > maxDim) continue;
+                    if (bs.x < 0.12f && bs.y < 0.12f && bs.z < 0.12f) continue;
+                    var go = Object.Instantiate(src.gameObject, _root);
+                    var pos = next();
+                    go.transform.position = pos;
+                    go.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                    go.transform.localScale = Vector3.one * (mul * Random.Range(0.85f, 1.2f));
+                    foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
+                    // ground it: lift so the world-space bounds sit on pos.y
+                    Bounds bb = default; bool first = true;
+                    foreach (var r in go.GetComponentsInChildren<Renderer>())
+                    {
+                        if (first) { bb = r.bounds; first = false; }
+                        else bb.Encapsulate(r.bounds);
+                    }
+                    if (!first) go.transform.position += Vector3.up * (pos.y - bb.min.y);
+                    if (sway) Sway(go.transform, Random.Range(0.5f, 1.3f), Random.Range(0f, 6.28f));
+                    placed++;
+                }
+            }
+
+            // stylized trees (CT palette) — avenues, districts, riverbank
+            Scatter("Models/Packs/trees_01", ct, 30, 1f, 14f, AvenueSpot, true);
+            Scatter("Models/Packs/trees_01", ct, 14, 1f, 14f, NileSpot, true);
+            Scatter("Models/Packs/trees_01", ct, 12, 1f, 14f, DistrictSpot, true);
+            // normalized-to-1m small trees → scale up
+            Scatter("Models/Packs/trees_02", ct, 26, 5.5f, 3f, AvenueSpot, true);
+            Scatter("Models/Packs/trees_02", ct, 14, 5.5f, 3f, DistrictSpot, true);
+            // street furniture: benches, bins, hydrants, signage (skip the giant wire object)
+            Scatter("Models/Packs/urban_props", ct, 46, 1f, 30f, AvenueSpot, false);
+            Scatter("Models/Packs/urban_props", ct, 34, 1f, 30f, DistrictSpot, false);
+            // bushes / plants
+            Scatter("Models/Packs/plants_01", ct, 26, 1f, 11f, DistrictSpot, true);
+            Scatter("Models/Packs/plants_01", ct, 16, 1f, 11f, NileSpot, true);
+            // café sets near stalls
+            Scatter("Models/Packs/tables_chairs", ek, 16, 1f, 12f, DistrictSpot, false);
+            Scatter("Models/Packs/tables_chairs", ek, 8, 1f, 12f, AvenueSpot, false);
+            // food displays beside market stalls
+            for (int i = 0; i < _stalls.Count; i++)
+            {
+                var s = _stalls[i];
+                var rot = Quaternion.Euler(0, s.w, 0);
+                var right = rot * Vector3.right;
+                var o = new Vector3(s.x, s.y, s.z) + right * Random.Range(2.4f, 3.2f) * (i % 2 == 0 ? 1f : -1f);
+                var root = Assets.Prefab("Models/Packs/food");
+                if (root == null) break;
+                var srcs = root.GetComponentsInChildren<MeshRenderer>(true);
+                if (srcs.Length == 0) break;
+                var src = srcs[Random.Range(0, srcs.Length)];
+                var go = Object.Instantiate(src.gameObject, _root);
+                go.transform.position = o;
+                go.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                go.transform.localScale = Vector3.one * Random.Range(0.55f, 0.85f);
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = ct;
+                Bounds bb = default; bool first = true;
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                {
+                    if (first) { bb = r.bounds; first = false; }
+                    else bb.Encapsulate(r.bounds);
+                }
+                if (!first) go.transform.position += Vector3.up * (o.y - bb.min.y);
             }
         }
 
@@ -474,6 +627,21 @@ namespace Wesh
         void Update()
         {
             if (Game.I.Paused) return;
+            // secondary animation: phase-offset sway (laundry, awnings, trees)
+            if (_swayT.Count > 0)
+            {
+                float st = Time.time;
+                for (int i = 0; i < _swayT.Count; i++)
+                {
+                    var tr = _swayT[i];
+                    if (tr == null) continue;
+                    var e = _swayE[i];
+                    tr.localEulerAngles = new Vector3(
+                        e.x + Mathf.Sin(st * 0.9f + _swayP[i]) * _swayA[i],
+                        e.y,
+                        e.z + Mathf.Cos(st * 0.7f + _swayP[i]) * _swayA[i] * 0.6f);
+                }
+            }
             // day / night
             TimeOfDay += Time.deltaTime / Config.DayLengthSeconds;
             if (TimeOfDay > 1f) TimeOfDay -= 1f;
