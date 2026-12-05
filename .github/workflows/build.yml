@@ -106,3 +106,42 @@ jobs:
               --title "مطلوب في القاهرة v0.9.1 — WANTED: CAIRO" \
               --notes "أول بناء سحابي كامل للعبة: APK لأندرويد + نسخة WebGL. Built with Unity 6000.0.23f1 via GameCI. Android: Redmi Note 9S tiers, min SDK 24. WebGL: needs a modern browser."
           fi
+
+  pages:
+    name: Deploy WebGL to GitHub Pages
+    needs: publish
+    if: contains(github.event.head_commit.message, '[build]')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Enable Pages (workflow source)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X POST "/repos/${{ github.repository }}/pages" -f build_type=workflow >/dev/null 2>&1 \
+            || gh api -X PUT "/repos/${{ github.repository }}/pages" -f build_type=workflow >/dev/null 2>&1 \
+            || true
+          gh api "/repos/${{ github.repository }}/pages" --jq '{status, build_type}' || true
+
+      - name: Download WebGL artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: wanted-cairo-WebGL
+          path: webgl
+
+      - name: Verify WebGL output
+        run: test -f webgl/index.html || { echo "index.html missing in WebGL artifact"; exit 1; }
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: webgl
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
