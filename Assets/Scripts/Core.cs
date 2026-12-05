@@ -78,15 +78,26 @@ namespace Wesh
         {
             var ck = key + texPath + tint + transparent + emission;
             if (_cache.TryGetValue(ck, out var m)) return m;
-            var shader = UrpActive ? Lit() : Std();
-            if (shader == null) shader = Std();
-            if (shader == null) shader = Shader.Find("Sprites/Default");
-            if (shader == null)
+            // reference material in Resources guarantees the URP Lit shader ships
+            // in player builds (always-included variant precompile is too slow on
+            // CI); Shader.Find remains the in-editor fallback
+            var template = UrpActive ? Resources.Load<Material>("Rendering/lit_template") : null;
+            if (template != null && template.shader != null)
             {
-                Debug.LogError("[WANTED] no usable shader for " + ck);
-                return null;
+                m = new Material(template) { name = ck };
             }
-            m = new Material(shader) { name = ck };
+            else
+            {
+                var shader = UrpActive ? Lit() : Std();
+                if (shader == null) shader = Std();
+                if (shader == null) shader = Shader.Find("Sprites/Default");
+                if (shader == null)
+                {
+                    Debug.LogError("[WANTED] no usable shader for " + ck);
+                    return null;
+                }
+                m = new Material(shader) { name = ck };
+            }
             var tex = texPath != null ? Assets.Tex(texPath) : null;
             if (UrpActive)
             {
