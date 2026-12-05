@@ -39,6 +39,19 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   console.log('canvas present; initial sleep', initialSleep);
   await page.waitForTimeout(initialSleep);
 
+  // poll canvas box via CDP (works even if in-page JS is busy) until loader done
+  let fsOk = false;
+  for (let i = 0; i < 30 && !fsOk; i++) {
+    try {
+      const b = await page.locator('canvas').boundingBox({ timeout: 5000 });
+      console.log('box poll', i, JSON.stringify(b));
+      if (b && b.width >= 1500 && b.height >= 850) fsOk = true;
+    } catch (e) { console.log('box poll error', i, String(e).slice(0, 120)); }
+    if (!fsOk) await page.waitForTimeout(3000);
+  }
+  if (!fsOk) console.log('WARN: canvas never went fullscreen');
+  else console.log('canvas fullscreen confirmed');
+
   const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
   const shotBuf = async (name) => {
     const p = path.join(out, `${prefix}_${name}.png`);

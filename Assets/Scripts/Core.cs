@@ -90,8 +90,15 @@ namespace Wesh
                 foreach (var c in arr)
                 {
                     if (c == null) continue;
-                    if (anim[c.name] == null) anim.AddClip(c, c.name);
-                    if (anim[shortName] == null) anim.AddClip(c, shortName);
+                    try
+                    {
+                        if (anim[c.name] == null) anim.AddClip(c, c.name);
+                        if (anim[shortName] == null) anim.AddClip(c, shortName);
+                    }
+                    catch (System.Exception e)
+                    {
+                        Debug.LogError("[Clips] AddClip failed for " + f + "/" + c.name + ": " + e.GetType().Name + ": " + e.Message);
+                    }
                 }
             }
         }

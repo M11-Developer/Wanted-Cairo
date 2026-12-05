@@ -602,15 +602,23 @@ namespace Wesh
         public NPC SpawnNPC(Vector3 pos, bool thug = false, string kind = "ped")
         {
             // NB: there is no "ped.fbx" — the pedestrian mesh lives in ped_base.fbx
-            var fbx = Assets.Prefab("Models/Characters/ped_base");
-            if (fbx == null) return null;
-            var go = Object.Instantiate(fbx, pos, Quaternion.Euler(0, Random.Range(0, 360), 0), _root);
-            go.name = thug ? "Thug" : "Ped";
-            var n = go.AddComponent<NPC>();
-            n.Thug = thug; n.Kind = kind;
-            n.Setup();
-            Npcs.Add(n);
-            return n;
+            try
+            {
+                var fbx = Assets.Prefab("Models/Characters/ped_base");
+                if (fbx == null) return null;
+                var go = Object.Instantiate(fbx, pos, Quaternion.Euler(0, Random.Range(0, 360), 0), _root);
+                go.name = thug ? "Thug" : "Ped";
+                var n = go.AddComponent<NPC>();
+                n.Thug = thug; n.Kind = kind;
+                n.Setup();
+                Npcs.Add(n);
+                return n;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("[BOOT] SpawnNPC failed: " + e.GetType().Name + ": " + e.Message + " | " + e.StackTrace);
+                return null;
+            }
         }
 
         void SpawnNPCs()
