@@ -130,6 +130,7 @@ namespace Wesh
         Camera _miniCam;
         RenderTexture _miniRT;
         float _toastT, _briefT, _dlgT;
+        RectTransform _loadFill;
         GameObject _choicePanel;
         Text _dlgVoicePending; // unused holder
 
@@ -457,7 +458,9 @@ namespace Wesh
 
         IEnumerator LoadRoutine(bool cont)
         {
+            SetLoad(0.15f);
             yield return new WaitForSeconds(0.4f);
+            SetLoad(0.35f);
             var s = SaveSystem.Load();
             if (!cont)
             {
@@ -472,11 +475,20 @@ namespace Wesh
                 Player.I.Health = s.health;
                 Player.I.Money = s.money;
             }
+            SetLoad(0.65f);
             AudioDirector.I.MusicStop();
             AudioDirector.I.MusicPlay("Audio/Radio/radio_shaabi.wav");
             yield return new WaitForSeconds(1.6f);
+            SetLoad(1f);
             MarkStarted();
             ShowHud();
+        }
+
+        void SetLoad(float t)
+        {
+            if (_loadFill == null) return;
+            _loadFill.anchorMax = new Vector2(Mathf.Clamp01(t), 1f);
+            _loadFill.offsetMax = Vector2.zero;
         }
 
         void ScreenLoading()
@@ -497,8 +509,9 @@ namespace Wesh
                 new Vector2(-300, -190), new Vector2(300, -130));
             var bar = B.Panel(p, "Bar", new Color(1, 1, 1, 0.15f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-300, -240), new Vector2(300, -210));
-            B.Panel(bar, "Fill", new Color(1f, 0.8f, 0.3f),
+            var fill = B.Panel(bar, "Fill", new Color(1f, 0.8f, 0.3f),
                 Vector2.zero, new Vector2(1, 1), Vector2.zero, Vector2.zero);
+            _loadFill = fill;
         }
 
         void ScreenPause()
@@ -660,7 +673,9 @@ namespace Wesh
                 new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-400, -170), new Vector2(400, -80));
             var s = SaveSystem.Load();
             string info = s.hasData
-                ? Config.L("empty", Lang()) + " — " + s.district + " · " + s.money + " EGP"
+                ? (Lang() == Config.Lang.AR
+                    ? "متابعة اللعب — " + s.money + " EGP"
+                    : "Continue — " + s.money + " EGP")
                 : Config.L("empty", Lang());
             B.Btn(p, info, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-300, -40), new Vector2(300, 40), () => BeginGame(s.hasData), size: 26);
@@ -852,6 +867,7 @@ namespace Wesh
                 new Vector2(-200, -150), new Vector2(200, -80), () =>
                 {
                     SaveSystem.SavePlayerState();
+                    AudioDirector.I.MusicPlay("Audio/Radio/menu_theme.wav");
                     ShowScreen("title");
                 });
         }
