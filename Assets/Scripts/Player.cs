@@ -142,6 +142,7 @@ namespace Wesh
             Assets.AddClipsTo(_anim, "Models/Characters", "hero",
                 new[] { "hero_idle", "hero_walk", "hero_run", "hero_jump", "hero_enter", "hero_sit", "hero_talk" });
             _anim.playAutomatically = false;
+            ApplyHeroMats();
             var camGo = new GameObject("FollowCam");
             _cam = camGo.transform;
             _camCam = _cam.gameObject.AddComponent<Camera>();
@@ -150,6 +151,20 @@ namespace Wesh
             _cam.gameObject.AddComponent<AudioListener>();
             PostFx.Apply(_camCam);
             SetState("idle");
+        }
+
+        // FBX materials are not imported (materialImportMode None) — apply the
+        // character atlas explicitly or the hero renders as plain white.
+        void ApplyHeroMats()
+        {
+            var m = Mats.Get("CHAR_HERO", "Chars/hero_diffuse.png", Color.white, false, 0.15f);
+            if (m == null) return;
+            foreach (var r in GetComponentsInChildren<Renderer>())
+            {
+                var sm = r.sharedMaterials;
+                for (int i = 0; i < sm.Length; i++) sm[i] = m;
+                r.sharedMaterials = sm;
+            }
         }
 
         void Start()

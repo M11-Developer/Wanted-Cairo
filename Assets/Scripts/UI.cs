@@ -327,13 +327,15 @@ namespace Wesh
             var tp = B.Panel(_overlays, "Toast", new Color(0, 0, 0, 0.7f),
                 new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-330, -110), new Vector2(330, -56));
             _toastBg = tp.GetComponent<Image>();
+            _toastBg.raycastTarget = false;   // never swallow taps under the toast
             _toast = B.Label(tp, "", 26, TextAnchor.MiddleCenter, Color.white,
                 Vector2.zero, Vector2.one, new Vector2(10, 0), new Vector2(-10, 0));
             tp.gameObject.SetActive(false);
 
-            // dialogue box (bottom-center)
+            // dialogue box (bottom-center) — sized to clear the action buttons
             var dp = B.Panel(_overlays, "Dlg", new Color(0.05f, 0.06f, 0.08f, 0.92f),
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-460, 40), new Vector2(460, 170));
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-420, 40), new Vector2(420, 170));
+            dp.GetComponent<Image>().raycastTarget = false;
             B.Panel(dp, "Bar", new Color(1f, 0.75f, 0.2f),
                 Vector2.zero, new Vector2(0, 1), new Vector2(0, 0), new Vector2(8, 0));
             _dlgTxt = B.Label(dp, "", 27, TextAnchor.MiddleLeft, Color.white,
@@ -343,6 +345,7 @@ namespace Wesh
             // brief panel (mission objectives, top-center)
             var bp = B.Panel(_overlays, "Brief", new Color(0.05f, 0.06f, 0.08f, 0.9f),
                 new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-360, -230), new Vector2(360, -70));
+            bp.GetComponent<Image>().raycastTarget = false;
             _briefTxt = B.Label(bp, "", 25, TextAnchor.UpperLeft, Color.white,
                 Vector2.zero, Vector2.one, new Vector2(20, -14), new Vector2(-20, -14));
             bp.gameObject.SetActive(false);
@@ -761,11 +764,12 @@ namespace Wesh
         void ScreenMap()
         {
             var p = Full("map", new Color(0.03f, 0.04f, 0.06f, 0.97f));
-            B.Label(p, Config.L("map", Lang()), 54, TextAnchor.MiddleCenter, new Color(1f, 0.83f, 0.32f),
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-400, -170), new Vector2(400, -80));
             var frame = B.Panel(p, "MapFrame", new Color(0, 0, 0, 0.5f),
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-330, -330), new Vector2(330, 330));
+            // title AFTER the frame so the frame can't cover it
+            B.Label(p, Config.L("map", Lang()), 54, TextAnchor.MiddleCenter, new Color(1f, 0.83f, 0.32f),
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-400, -118), new Vector2(400, -58));
             // aged paper backdrop behind the procedural map (GetPixels needs read/write — RawImage doesn't)
             var paperBg = new GameObject("MapPaper", typeof(RectTransform)).GetComponent<RectTransform>();
             paperBg.SetParent(frame, false);
@@ -790,7 +794,7 @@ namespace Wesh
             _mapImgRect = (RectTransform)frame;
             B.Label(p, Lang() == Config.Lang.AR ? "الصفر أصفر = أنت · الأخضر = الهدف" : "Yellow = you · Green = objective",
                 24, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.8f),
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-400, 240), new Vector2(400, 290));
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-400, 150), new Vector2(400, 200));
             B.Btn(p, Config.L("back", Lang()), new Vector2(0.5f, 0), new Vector2(0.5f, 0),
                 new Vector2(-150, 40), new Vector2(150, 110), () => ShowHud());
         }

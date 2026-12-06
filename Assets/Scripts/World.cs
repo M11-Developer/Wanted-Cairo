@@ -197,8 +197,14 @@ namespace Wesh
             {
                 var src = Find(n);
                 if (src == null) return;
-                var c = Object.Instantiate(src, pos, Quaternion.Euler(0, yaw, 0), _root);
+                // NB: library nodes carry authoring rotations (the cart is stored at
+                // -90 X). Instantiate(..., rotation) would CLOBBER that tilt and show
+                // the prop lying on its side — compose yaw ON TOP of the authored
+                // rotation instead.
+                var c = Object.Instantiate(src, _root);
                 c.name = n;
+                c.transform.position = pos;
+                c.transform.rotation = Quaternion.Euler(0, yaw, 0) * src.rotation;
             }
             // lamps + life along both avenues and every district
             foreach (var d in Config.Districts)
@@ -602,21 +608,26 @@ namespace Wesh
         public NPC SpawnNPC(Vector3 pos, bool thug = false, string kind = "ped")
         {
             // NB: there is no "ped.fbx" — the pedestrian mesh lives in ped_base.fbx
+            string step = "prefab";
             try
             {
                 var fbx = Assets.Prefab("Models/Characters/ped_base");
                 if (fbx == null) return null;
+                step = "instantiate";
                 var go = Object.Instantiate(fbx, pos, Quaternion.Euler(0, Random.Range(0, 360), 0), _root);
                 go.name = thug ? "Thug" : "Ped";
+                step = "add-component";
                 var n = go.AddComponent<NPC>();
+                step = "setup";
                 n.Thug = thug; n.Kind = kind;
                 n.Setup();
+                step = "register";
                 Npcs.Add(n);
                 return n;
             }
             catch (System.Exception e)
             {
-                Debug.LogError("[BOOT] SpawnNPC failed: " + e.GetType().Name + ": " + e.Message + " | " + e.StackTrace);
+                Debug.LogError("[BOOT] SpawnNPC failed at " + step + ": " + e.GetType().Name + ": " + e.Message + " | " + e.StackTrace);
                 return null;
             }
         }
@@ -920,22 +931,37 @@ namespace Wesh
 
         public void Setup()
         {
-            _home = transform.position;
-            _wanderTarget = _home;
-            // distinct voice per NPC (women ~35% of civilians)
-            if (Thug) Arch = "m3";
-            else
+            string s = "start";
+            try
             {
-                float r = Random.value;
-                Arch = r < 0.18f ? "m1" : r < 0.48f ? "m2" : r < 0.62f ? "m3"
-                     : r < 0.84f ? "f1" : "f2";
+                s = "home";
+                _home = transform.position;
+                _wanderTarget = _home;
+                // distinct voice per NPC (women ~35% of civilians)
+                s = "arch";
+                if (Thug) Arch = "m3";
+                else
+                {
+                    float r = Random.value;
+                    Arch = r < 0.18f ? "m1" : r < 0.48f ? "m2" : r < 0.62f ? "m3"
+                         : r < 0.84f ? "f1" : "f2";
+                }
+                s = "anim-component";
+                _anim = GetComponent<Animation>();
+                if (_anim == null) _anim = gameObject.AddComponent<Animation>();
+                s = "clips";
+                Assets.AddClipsTo(_anim, "Models/Characters", "ped",
+                    new[] { "ped_idle", "ped_walk", "ped_base" });
+                _anim.playAutomatically = false;
+                s = "play";
+                Play("idle");
+                s = "materials";
+                ApplyNpcMats();
             }
-            _anim = gameObject.AddComponent<Animation>();
-            Assets.AddClipsTo(_anim, "Models/Characters", "ped",
-                new[] { "ped_idle", "ped_walk", "ped_base" });
-            _anim.playAutomatically = false;
-            Play("idle");
-            ApplyNpcMats();
+            catch (System.Exception e)
+            {
+                throw new System.Exception("NPC.Setup:" + s + " -> " + e.GetType().Name + ": " + e.Message, e);
+            }
         }
 
         void ApplyNpcMats()
@@ -946,14 +972,13 @@ namespace Wesh
                      : Arch == "m1" ? new Color(0.85f, 0.8f, 0.7f)
                      : Color.white;
             var skin = Mats.Get("CHAR_PED_" + Arch, "Chars/ped_diffuse.png", tint, false, 0.15f);
+            if (skin == null) return;
+            // peds carry a single material slot — assign unconditionally (FBX import
+            // may leave the slot unnamed/null so name-matching never fires)
             foreach (var r in GetComponentsInChildren<Renderer>())
             {
                 var sm = r.sharedMaterials;
-                for (int i = 0; i < sm.Length; i++)
-                {
-                    var n = sm[i] != null ? sm[i].name.Split('.')[0] : "";
-                    if (n.Contains("CHAR")) sm[i] = skin;
-                }
+                for (int i = 0; i < sm.Length; i++) sm[i] = skin;
                 r.sharedMaterials = sm;
             }
         }

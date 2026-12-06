@@ -88,7 +88,7 @@ namespace Wesh
                 _ui.ShowHud();
                 _ui.TogglePhotoMode();
             });
-            App("جهات الاتصال", "ج", new Color(0.4f, 0.3f, 0.5f), OpenContacts);
+            App("جهات", "ج", new Color(0.4f, 0.3f, 0.5f), OpenContacts);
             App("الأخبار", "ن", new Color(0.5f, 0.4f, 0.2f), OpenNews);
             App("الإعدادات", "س", new Color(0.3f, 0.32f, 0.36f), () => _ui.ShowScreen("settings"));
 
