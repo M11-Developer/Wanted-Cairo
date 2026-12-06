@@ -192,7 +192,7 @@ namespace Wesh
         public int version = 1;
         public int qualityTier = -1;      // -1 = auto
         public int lang = 0;              // Config.Lang
-        public float musicVol = 0.8f, sfxVol = 1f;
+        public float musicVol = 0.5f, sfxVol = 0.85f;
         public float camSens = 1f;
         public string district = "shubra";
         public float px, py, pz;

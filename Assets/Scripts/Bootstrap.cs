@@ -72,9 +72,12 @@ namespace Wesh
 
         void Update()
         {
-            if (UIManager.I != null && UIManager.I.ScreenOpen != "none" && UIManager.I.ScreenOpen != "hud")
+            // "loading" must NOT pause the game: timeScale=0 freezes the WaitForSeconds
+            // inside LoadRoutine and the loading screen hangs forever.
+            var so = UIManager.I != null ? UIManager.I.ScreenOpen : "none";
+            if (so != "none" && so != "hud" && so != "loading")
                 Paused = true;
-            else if (!Missions.I.CutsceneActive)
+            else if (Missions.I == null || !Missions.I.CutsceneActive)
                 Paused = false;
             Time.timeScale = (Paused || PhotoMode) ? 0f : 1f;
         }

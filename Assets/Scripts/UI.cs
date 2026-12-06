@@ -191,14 +191,20 @@ namespace Wesh
                 inputModule = es.GetComponent<StandaloneInputModule>() ?? es.gameObject.AddComponent<StandaloneInputModule>();
             inputModule.enabled = true;
             _inputModuleName = inputModule.GetType().Name;
+            // NB: these full-screen base panels must NEVER raycast — a clear Image on
+            // top of the hierarchy swallows every click/tap (dead menu buttons bug).
             _screens = B.Panel(cgo.transform, "Screens", Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _hud = B.Panel(cgo.transform, "Hud", Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _overlays = B.Panel(cgo.transform, "Overlays", Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _screens.GetComponent<Image>().raycastTarget = false;
+            _hud.GetComponent<Image>().raycastTarget = false;
+            _overlays.GetComponent<Image>().raycastTarget = false;
             _hud.gameObject.SetActive(false);
         }
 
         public void ShowScreen(string name)
         {
+            if (InputHub.I != null) InputHub.I.SprintToggled = false;
             if (name == "title" || name == "loading")
             {
                 if (_briefTxt != null) _briefTxt.transform.parent.gameObject.SetActive(false);
@@ -231,6 +237,7 @@ namespace Wesh
             foreach (var kv in _panels) kv.Value.gameObject.SetActive(false);
             _hud.gameObject.SetActive(true);
             ScreenOpen = "hud";
+            Debug.Log("[BOOT] hud");
         }
 
         // ------------------------------------------------------------ HUD
@@ -295,6 +302,18 @@ namespace Wesh
                 () => { if (Player.I != null) Player.I.JumpNow(); }, 22);
             ActionBtn("هاتف", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-370, 160), new Vector2(-270, 260),
                 () => ShowScreen("phone"), 22);
+            // sprint toggle (touch players have no Shift key)
+            Image sprImg = null;
+            var sprBtn = B.Btn(_hud, "جري", new Vector2(1, 0), new Vector2(1, 0),
+                new Vector2(-370, 270), new Vector2(-270, 360), () =>
+                {
+                    InputHub.I.SprintToggled = !InputHub.I.SprintToggled;
+                    if (sprImg != null)
+                        sprImg.color = InputHub.I.SprintToggled
+                            ? new Color(0.45f, 0.38f, 0.12f, 0.92f)
+                            : new Color(0.12f, 0.14f, 0.18f, 0.75f);
+                }, new Color(0.12f, 0.14f, 0.18f, 0.75f), 22);
+            sprImg = sprBtn.GetComponent<Image>();
             ActionBtn("خريطة", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-140, 240), new Vector2(-40, 330),
                 () => ShowScreen("map"), 20);
             ActionBtn("||", new Vector2(1, 0), new Vector2(1, 0), new Vector2(-60, 340), new Vector2(0, 400),
@@ -412,11 +431,8 @@ namespace Wesh
                     Application.Quit();
 #endif
                 });
-            B.Label(p, "M-Eleven © 2026  ·  v1.0.0", 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.6f),
+            B.Label(p, "M-Eleven © 2026  ·  v1.1.0", 20, TextAnchor.LowerCenter, new Color(1, 1, 1, 0.6f),
                 Vector2.zero, Vector2.one, new Vector2(0, 40), new Vector2(0, 10));
-            // live input diagnosis (visible in the next screenshot)
-            B.Label(p, "input: " + (_inputModuleName ?? "?"), 16, TextAnchor.LowerCenter, new Color(0.5f, 1f, 0.6f, 0.75f),
-                Vector2.zero, Vector2.one, new Vector2(-400, 12), new Vector2(400, 36));
         }
         string _inputModuleName;
 
@@ -431,6 +447,7 @@ namespace Wesh
 
         void BeginGame(bool cont)
         {
+            Debug.Log("[BOOT] loading");
             ShowScreen("loading");
             StartCoroutine(LoadRoutine(cont));
         }

@@ -89,7 +89,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Dist already up to date"
           else
-            git commit -m "chore: publish v1.0.0 build artifacts"
+            git commit -m "chore: publish v1.1.0 build artifacts"
             git pull --rebase origin arena/97419263-game-name || true
             git push origin HEAD:arena/97419263-game-name
           fi
@@ -98,12 +98,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v1.0.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload v1.0.0 Dist/wanted_cairo.apk --clobber --repo "${{ github.repository }}"
+          if gh release view v1.1.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v1.1.0 Dist/wanted_cairo.apk --clobber --repo "${{ github.repository }}"
           else
-            gh release create v1.0.0 Dist/wanted_cairo.apk \
+            gh release create v1.1.0 Dist/wanted_cairo.apk \
               --repo "${{ github.repository }}" \
-              --title "مطلوب في القاهرة v1.0.0 — WANTED: CAIRO" \
+              --title "مطلوب في القاهرة v1.1.0 — WANTED: CAIRO" \
               --notes "لعبة أكشن مفتوحة ثلاثية الأبعاد لأندرويد — APK فقط. Unity 6000.0.23f1 + GameCI. متوافقة مع Redmi Note 9S، الحد الأدنى Android 7 (SDK 24)."
           fi
 

@@ -1,6 +1,9 @@
 // WANTED: CAIRO — input (Input System, code-created map), player, camera, combat
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Wesh
 {
@@ -13,6 +16,7 @@ namespace Wesh
         public bool JumpPressed, SprintHeld, AttackPressed, InteractPressed;
         public bool PhonePressed, MapPressed, PausePressed, PhotoPressed;
         public bool UsingStick;
+        public bool SprintToggled;      // touch sprint button (toggle)
 
         InputAction _move, _look, _jump, _sprint, _attack, _interact, _phone, _map, _pause, _photo;
 
@@ -51,11 +55,46 @@ namespace Wesh
         {
             if (!UsingStick) // keyboard/gamepad drives Move; UI joystick sets UsingStick
                 Move = _move.ReadValue<Vector2>();
-            SprintHeld = _sprint.IsPressed();
+            SprintHeld = _sprint.IsPressed() || SprintToggled;
             var lk = _look.ReadValue<Vector2>();
+
+            // touch camera-look: touches starting on the right side of the screen
+            // (and not over a UI element such as the action buttons) rotate the camera
+            var ts = Touchscreen.current;
+            if (ts != null)
+            {
+                for (int i = 0; i < ts.touches.Count; i++)
+                {
+                    var t = ts.touches[i];
+                    int id = t.touchId.ReadValue();
+                    var ph = t.phase.ReadValue();
+                    if (ph == TouchPhase.Ended || ph == TouchPhase.Canceled)
+                    {
+                        _touchLook.Remove(id);
+                        continue;
+                    }
+                    if (!t.isInProgress) continue;
+                    var pos = t.position.ReadValue();
+                    if (ph == TouchPhase.Began)
+                        _touchLook[id] = pos.x > Screen.width * 0.42f && !OverUI(pos);
+                    if (_touchLook.TryGetValue(id, out bool look) && look)
+                        lk += t.delta.ReadValue();
+                }
+            }
+
             Look = lk.sqrMagnitude > 0.001f ? lk : Vector2.zero;
             // consume one-frame buttons after systems read them (UI reads in LateUpdate)
         }
+
+        static bool OverUI(Vector2 screenPos)
+        {
+            var es = EventSystem.current;
+            if (es == null || UIManager.I == null || UIManager.I.Canvas == null) return false;
+            var results = new List<RaycastResult>();
+            es.RaycastAll(new PointerEventData(es) { position = screenPos }, results);
+            return results.Count > 0;
+        }
+        readonly Dictionary<int, bool> _touchLook = new Dictionary<int, bool>();
 
         public void LateConsume()
         {
@@ -188,7 +227,11 @@ namespace Wesh
         }
 
         // direct entry points for on-screen buttons (no frame-flag races)
-        public void PunchNow() { if (!InVehicle && _attackCd <= 0) TryPunch(); }
+        public void PunchNow()
+        {
+            if (InVehicle) { if (CurrentVehicle != null) CurrentVehicle.Honk(); return; }
+            if (_attackCd <= 0) TryPunch();
+        }
         public void JumpNow()
         {
             if (InVehicle || Game.I.Paused) return;
@@ -197,6 +240,7 @@ namespace Wesh
         public void InteractNow()
         {
             if (Game.I.Paused) return;
+            if (InVehicle) { ExitVehicle(); return; }   // "تفاعل" also leaves the car
             TryInteract();
         }
 

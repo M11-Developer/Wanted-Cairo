@@ -1,8 +1,8 @@
-// QA screenshots for the Unity WebGL build (CI) — v6.
+// QA screenshots for the Unity WebGL build (CI) — v8 (touch chain).
 // Usage: node shot.js <url> <outdir> <prefix> <initialSleep> <afterClickSleep> <worldPollMax>
-// v6: wait until the title frame is STABLE (two consecutive identical screenshots =
-// Unity loader finished, canvas fullscreen), THEN click New Game so the break-on-change
-// can only mean the loading screen. Also echoes Unity [BOOT] logs for crash triage.
+// v8: runs with hasTouch and uses touchscreen.tap like a phone; drives the whole
+// chain title -> loading -> world(HUD) -> map -> phone, keyed on [BOOT] console
+// markers so a dead button or frozen loading screen is obvious in the log.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -15,22 +15,44 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   const out = process.argv[3];
   const prefix = process.argv[4] || 'qa';
   const initialSleep = parseInt(process.argv[5] || '8000', 10);
-  const afterClickSleep = parseInt(process.argv[6] || '4000', 10);
   const worldPollMax = parseInt(process.argv[7] || '60000', 10);
 
   fs.mkdirSync(out, { recursive: true });
-  console.log('launch browser');
+  console.log('launch browser (touch enabled)');
   const browser = await chromium.launch({
     args: ['--no-sandbox', '--disable-gpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
   });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+  const page = await browser.newPage({
+    viewport: { width: 1600, height: 900 },
+    hasTouch: true,
+    isMobile: false,
+  });
+
+  let bootLog = '';
+  const markerWaiters = [];
   page.on('console', (m) => {
     const t = m.text();
     if (m.type() === 'error') console.log(`[error] ${t.slice(0, 300)}`);
     else if (m.type() === 'warning') console.log(`[warn] ${t.slice(0, 300)}`);
-    else if (t.indexOf('[BOOT]') >= 0) console.log(`[boot] ${t.slice(0, 300)}`);
+    else if (t.indexOf('[BOOT]') >= 0) {
+      console.log(`[boot] ${t.slice(0, 300)}`);
+      bootLog += t + '\n';
+      for (let i = markerWaiters.length - 1; i >= 0; i--) {
+        if (t.indexOf(markerWaiters[i].name) >= 0) { markerWaiters[i].resolve(); markerWaiters.splice(i, 1); }
+      }
+    }
   });
   page.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
+
+  const waitMarker = (name, timeoutMs) => new Promise((resolve) => {
+    if (bootLog.indexOf(name) >= 0) { resolve(true); return; }
+    const w = { name, resolve: () => resolve(true) };
+    markerWaiters.push(w);
+    setTimeout(() => {
+      const i = markerWaiters.indexOf(w);
+      if (i >= 0) { markerWaiters.splice(i, 1); resolve(false); }
+    }, timeoutMs);
+  });
 
   console.log('goto', url);
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -39,7 +61,7 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   console.log('canvas present; initial sleep', initialSleep);
   await page.waitForTimeout(initialSleep);
 
-  // poll canvas box via CDP (works even if in-page JS is busy) until loader done
+  // poll canvas box until the Unity loader hands over (fullscreen canvas)
   let fsOk = false;
   for (let i = 0; i < 30 && !fsOk; i++) {
     try {
@@ -61,7 +83,7 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
     return buf;
   };
 
-  // wait for a stable title frame (loader done): two consecutive identical shots
+  // stable title frame = loader finished
   let prev = await shotBuf('01_title');
   let stable = false;
   for (let i = 0; i < 8 && !stable; i++) {
@@ -73,35 +95,42 @@ setTimeout(() => { console.log('WATCHDOG: force exit after 9 minutes'); process.
   if (!stable) console.log('WARN: title never stabilized');
   const titleBuf = prev;
 
-  // click New Game with a fresh canvas box; frame change now means loading appeared
+  // tap New Game (canvas coords 610,465 at 1600x900) until the frame changes
   let clicked = false;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 5 && !clicked; i++) {
     const box = await page.locator('canvas').boundingBox({ timeout: 10000 });
     const cx = box ? box.x + (610 / 1600) * box.width : 610;
     const cy = box ? box.y + (465 / 900) * box.height : 465;
-    await page.mouse.move(cx, cy);
-    await page.waitForTimeout(250);
-    await page.mouse.click(cx, cy);
-    console.log('click try', i, 'at', Math.round(cx), Math.round(cy), 'box', JSON.stringify(box));
-    await page.waitForTimeout(1800);
+    console.log('tap try', i, 'at', Math.round(cx), Math.round(cy), 'box', JSON.stringify(box));
+    await page.touchscreen.tap(cx, cy);
+    const gotLoading = await waitMarker('[BOOT] loading', 6000);
+    if (gotLoading) { console.log('loading marker after tap', i); clicked = true; break; }
     const now = await page.screenshot({ timeout: 30000 });
-    if (!now.equals(titleBuf)) { console.log('frame changed after click', i); clicked = true; break; }
+    if (!now.equals(titleBuf)) { console.log('frame changed after tap', i); clicked = true; break; }
   }
-  if (!clicked) console.log('WARN: frame never changed after clicks');
+  if (!clicked) console.log('WARN: New Game tap did nothing (dead button?)');
+  await page.waitForTimeout(1500);
+  await shotBuf('02_loading');
 
-  await page.waitForTimeout(afterClickSleep);
-  const loadingBuf = await shotBuf('02_loading');
+  // wait for the HUD (world playable) — loading freeze shows up here
+  const gotHud = await waitMarker('[BOOT] hud', worldPollMax);
+  if (!gotHud) console.log('WARN: hud marker never arrived (loading frozen?)');
+  await page.waitForTimeout(2500);
+  await shotBuf('03_world');
 
-  let worldBuf = loadingBuf;
-  const step = 10000;
-  for (let waited = 0; waited < worldPollMax; waited += step) {
-    await page.waitForTimeout(step);
-    worldBuf = await shotBuf('03_world');
-    if (!worldBuf.equals(loadingBuf)) { console.log('world ready after', waited + step, 'ms'); break; }
-    console.log('still loading...', waited + step);
-  }
-  if (worldBuf.equals(loadingBuf)) console.log('WARN: still on loading frame at max wait');
+  // map: button center (1510,615); back (800,825)
+  await page.touchscreen.tap(1510, 615);
+  await page.waitForTimeout(1200);
+  await shotBuf('04_map');
+  await page.touchscreen.tap(800, 825);
+  await page.waitForTimeout(900);
 
+  // phone: button center (1280,690)
+  await page.touchscreen.tap(1280, 690);
+  await page.waitForTimeout(1400);
+  await shotBuf('05_phone');
+
+  console.log('BOOT log:\n' + bootLog);
   await browser.close();
   console.log('done');
   process.exit(0);

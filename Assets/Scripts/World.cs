@@ -802,7 +802,16 @@ namespace Wesh
             _engLow = Assets.Clip("Audio/Vehicles/engine_low.wav");
             _engMid = Assets.Clip("Audio/Vehicles/engine_mid.wav");
             _engHigh = Assets.Clip("Audio/Vehicles/engine_high.wav");
-            if (_engLow != null) { _eng.clip = _engLow; _eng.Play(); }
+            // NB: do NOT auto-play here — every traffic + parked car would loop its
+            // engine forever (the constant drone players found unbearable).
+            if (_engLow != null) _eng.clip = _engLow;
+        }
+
+        public void Honk()
+        {
+            if (_honkCd > 0) return;
+            _honkCd = 1.2f;
+            AudioDirector.I.PlaySfx("Audio/Vehicles/horn.wav", 0.55f);
         }
 
         public void InitTraffic(bool horiz, float lane)
@@ -822,10 +831,7 @@ namespace Wesh
 
             _honkCd -= Time.deltaTime;
             if (Occupied && InputHub.I.AttackPressed && _honkCd <= 0)
-            {
-                _honkCd = 0.7f;
-                AudioDirector.I.PlaySfx("Audio/Vehicles/horn.wav", 0.9f);
-            }
+                Honk();
         }
 
         void DrivePlayer()
@@ -881,11 +887,22 @@ namespace Wesh
         void UpdateEngineSound()
         {
             if (_eng == null) return;
+            var pl = Player.I;
+            bool near = pl != null &&
+                (transform.position - pl.transform.position).sqrMagnitude < 40f * 40f;
+            // engine audio only for the car you drive, or traffic cars nearby
+            bool want = Occupied || (Traffic && near);
+            if (!want)
+            {
+                if (_eng.isPlaying) _eng.Stop();
+                return;
+            }
             float sp = Mathf.Abs(Speed);
-            AudioClip want = sp < 4 ? _engLow : sp < 12 ? _engMid : _engHigh;
-            if (want != null && _eng.clip != want) { _eng.clip = want; _eng.Play(); }
+            AudioClip wantClip = sp < 4 ? _engLow : sp < 12 ? _engMid : _engHigh;
+            if (wantClip != null && _eng.clip != wantClip) _eng.clip = wantClip;
+            if (!_eng.isPlaying) _eng.Play();
             _eng.pitch = 0.85f + Mathf.Clamp01(sp / Config.VehicleBoost) * 0.6f;
-            _eng.volume = (Occupied ? 0.8f : 0.35f) * SaveSystem.Load().sfxVol;
+            _eng.volume = (Occupied ? 0.5f : 0.16f) * SaveSystem.Load().sfxVol;
         }
     }
 

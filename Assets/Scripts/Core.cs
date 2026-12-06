@@ -449,14 +449,20 @@ namespace Wesh
             for (float t = 0; t < 0.8f; t += Time.unscaledDeltaTime)
             { Amb.volume = Mathf.Lerp(v0, 0, t / 0.8f); yield return null; }
             Amb.clip = Assets.Clip("Audio/Ambience/" + id);
-            Amb.volume = SaveSystem.Load().sfxVol * 0.7f;
+            Amb.volume = SaveSystem.Load().sfxVol * 0.45f;
             Amb.Play();
         }
+
+        // global output trims — the raw mixes are far too loud side by side
+        // (music + district ambience + engines + sfx stacked = unplayable noise)
+        const float MusicTrim = 0.45f;
+        const float AmbTrim = 0.45f;
+        const float SfxTrim = 0.8f;
 
         public void PlaySfx(string path, float vol = 1f)
         {
             var c = Assets.Clip(path);
-            if (c != null) Sfx.PlayOneShot(c, vol * SaveSystem.Load().sfxVol);
+            if (c != null) Sfx.PlayOneShot(c, vol * SaveSystem.Load().sfxVol * SfxTrim);
         }
 
         public void MusicPlay(string path, bool loop = true)
@@ -465,7 +471,7 @@ namespace Wesh
             if (c == null) return;
             if (Music.clip == c && Music.isPlaying) return;
             Music.clip = c; Music.loop = loop;
-            Music.volume = SaveSystem.Load().musicVol;
+            Music.volume = SaveSystem.Load().musicVol * MusicTrim;
             Music.Play();
         }
 
@@ -474,8 +480,8 @@ namespace Wesh
         public void RefreshVolumes()
         {
             var s = SaveSystem.Load();
-            Music.volume = s.musicVol;
-            if (Amb.isPlaying) Amb.volume = s.sfxVol * 0.7f;
+            Music.volume = s.musicVol * MusicTrim;
+            if (Amb.isPlaying) Amb.volume = s.sfxVol * AmbTrim;
         }
     }
 
